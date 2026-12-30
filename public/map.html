@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>山海记 · 旅行图</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:#ffffff;color:#14171a;
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+  }
+  .phone{
+    width:min(390px,100%);height:min(760px,calc(100dvh - 32px));min-height:560px;
+    background:#ffffff;border:1px solid #e6ebe8;border-radius:36px;
+    padding:18px 16px 16px;display:flex;flex-direction:column;gap:14px;
+    box-shadow:0 24px 60px rgba(0,0,0,.45);
+  }
+  header{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 0}
+  h1{font-size:22px;line-height:1;margin:0;letter-spacing:.06em;font-weight:800}
+  h1 span{color:#0d8a6a}
+  .day{
+    font-size:13px;font-weight:700;color:#ffffff;background:#0d8a6a;
+    border-radius:999px;padding:7px 12px;min-width:64px;text-align:center;
+  }
+  .stage{
+    position:relative;flex:1;min-height:0;border-radius:28px;overflow:hidden;
+    background:#dff0ea;perspective:900px;
+  }
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .place{
+    position:absolute;left:14px;top:14px;max-width:calc(100% - 28px);
+    background:rgba(255,255,255,.88);backdrop-filter:blur(10px);
+    border:1px solid rgba(94,232,181,.35);border-radius:20px;
+    padding:12px 16px;opacity:0;transform:translateY(-6px) scale(.97);
+    transition:opacity .35s ease,transform .35s ease;pointer-events:none;
+  }
+  .place.show{opacity:1;transform:none}
+  .place b{display:block;font-size:19px;line-height:1.15;letter-spacing:.02em}
+  .place i{display:block;font-style:normal;font-size:13px;color:#0d8a6a;margin-top:4px;font-weight:700}
+  .legend{
+    position:absolute;right:12px;bottom:12px;display:flex;gap:6px;
+  }
+  .legend span{
+    font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;
+    background:rgba(10,15,14,.72);border:1px solid rgba(255,255,255,.14);color:#cfe8dc;
+  }
+  .controls{display:flex;align-items:center;gap:12px;padding:0 2px}
+  button{
+    flex:0 0 auto;width:56px;height:56px;border:0;border-radius:50%;
+    background:#0d8a6a;color:#ffffff;font-size:20px;font-weight:900;cursor:pointer;
+    display:grid;place-items:center;transition:transform .15s ease,background .15s ease;
+  }
+  button:active{transform:scale(.94)}
+  button:focus-visible,input:focus-visible{outline:3px solid #0d8a6a;outline-offset:3px}
+  .track{flex:1;min-width:0}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer;margin:0;
+  }
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:linear-gradient(to right,#0d8a6a var(--p,0%),#26332f var(--p,0%))}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#14171a;
+    border:5px solid #ffffff;box-shadow:0 0 0 2px #0d8a6a;margin-top:-8px;
+  }
+  input[type=range]::-moz-range-track{height:8px;border-radius:999px;background:#26332f}
+  input[type=range]::-moz-range-progress{height:8px;border-radius:999px;background:#0d8a6a}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#14171a;border:3px solid #ffffff;box-shadow:0 0 0 2px #0d8a6a}
+  .stops{display:flex;justify-content:space-between;padding:0 4px}
+  .stops i{width:7px;height:7px;border-radius:50%;background:#d8dde1;transition:background .3s,transform .3s}
+  .stops i.on{background:#0d8a6a;transform:scale(1.35)}
+  @media (prefers-reduced-motion:reduce){
+    .place,button,.stops i{transition:none}
+  }
+</style>
+</head>
+<body>
+<main class="phone" aria-label="山海记动态旅行图">
+  <header>
+    <h1>山海<span>记</span></h1>
+    <div class="day" id="day">Day 1</div>
+  </header>
+
+  <section class="stage" id="stage">
+    <canvas id="map" aria-label="示例行程：湛江，经深圳东、东坝、浪茄湾、西湾，到达咸田湾"></canvas>
+    <div class="place" id="place" aria-live="polite"><b id="placeName">湛江</b><i id="placeMeta">火车出发</i></div>
+    <div class="legend" aria-hidden="true"><span>🚆 火车</span><span>🥾 徒步</span></div>
+  </section>
+
+  <div class="controls">
+    <button id="toggle" type="button" aria-label="暂停">❚❚</button>
+    <div class="track">
+      <input id="progress" type="range" min="0" max="1000" value="0" aria-label="行程进度">
+      <div class="stops" id="stops" aria-hidden="true"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const canvas = document.getElementById("map");
+  const stage = document.getElementById("stage");
+  const ctx = canvas.getContext("2d");
+  const toggle = document.getElementById("toggle");
+  const progress = document.getElementById("progress");
+  const place = document.getElementById("place");
+  const placeName = document.getElementById("placeName");
+  const placeMeta = document.getElementById("placeMeta");
+  const day = document.getElementById("day");
+  const stopsEl = document.getElementById("stops");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Normalized route in a 390 x 560 design space.
+  const stops = [
+    { name: "湛江", meta: "🚆 火车出发", day: "Day 1", x: 62,  y: 468, mode: "train" },
+    { name: "深圳东",   meta: "🚆 换乘",     day: "Day 1", x: 128, y: 382, mode: "train" },
+    { name: "东坝", meta: "🥾 开始徒步", day: "Day 2", x: 176, y: 300, mode: "hike" },
+    { name: "浪茄湾",   meta: "🌊 抵达海岸", day: "Day 2", x: 252, y: 238, mode: "hike" },
+    { name: "西湾",   meta: "🌊 沿海前行", day: "Day 2", x: 298, y: 150, mode: "hike" },
+    { name: "咸田湾",     meta: "⛺ 今晚扎营", day: "Day 2", x: 236, y: 82,  mode: "hike" }
+  ];
+  stops.forEach(() => stopsEl.appendChild(document.createElement("i")));
+  const dots = [...stopsEl.children];
+
+  const DURATION = 14000;
+  let t = 0;                 // 0..1 along the whole route
+  let playing = !reduced;
+  let last = performance.now();
+  let announced = -1;
+  let placeTimer = 0;
+  let W = 390, H = 560, dpr = 1;
+
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = Math.max(280, r.width); H = Math.max(360, r.height);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    draw();
+  }
+  new ResizeObserver(resize).observe(stage);
+
+  // Map design coords -> stage coords, with a gentle pseudo-3D tilt:
+  // points higher on the map (smaller y) shrink toward the centre and lift.
+  function project(x, y, lift = 0) {
+    const sx = W / 390, sy = H / 560;
+    const depth = 1 - (y / 560);              // 0 near, 1 far
+    const scale = 1 - depth * 0.14;
+    const cx = W / 2;
+    return {
+      x: cx + (x * sx - cx) * scale,
+      y: y * sy - depth * 10 - lift,
+      s: scale
+    };
+  }
+
+  // Catmull-Rom through the stops -> sampled polyline with arc lengths.
+  const samples = [];
+  (() => {
+    const pts = [stops[0], ...stops, stops[stops.length - 1]];
+    for (let i = 1; i < pts.length - 2; i++) {
+      const [p0, p1, p2, p3] = [pts[i - 1], pts[i], pts[i + 1], pts[i + 2]];
+      const n = 90;
+      for (let j = (i === 1 ? 0 : 1); j <= n; j++) {
+        const u = j / n, u2 = u * u, u3 = u2 * u;
+        const cr = (a, b, c, d) => 0.5 * ((2 * b) + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (-a + 3 * b - 3 * c + d) * u3);
+        samples.push({ x: cr(p0.x, p1.x, p2.x, p3.x), y: cr(p0.y, p1.y, p2.y, p3.y), seg: i - 1 });
+      }
+    }
+    let len = 0;
+    samples.forEach((p, i) => {
+      if (i) len += Math.hypot(p.x - samples[i - 1].x, p.y - samples[i - 1].y);
+      p.d = len;
+    });
+    samples.total = len;
+  })();
+
+  function pointAt(tt) {
+    const target = tt * samples.total;
+    let lo = 0, hi = samples.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; (samples[mid].d < target) ? lo = mid + 1 : hi = mid; }
+    const b = samples[lo], a = samples[Math.max(0, lo - 1)];
+    const span = (b.d - a.d) || 1, f = Math.min(1, Math.max(0, (target - a.d) / span));
+    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, seg: b.seg };
+  }
+  // Progress value at each stop (for lighting / announcing).
+  const stopT = stops.map(s => {
+    let best = samples[0], bd = 1e9;
+    for (const p of samples) { const d = (p.x - s.x) ** 2 + (p.y - s.y) ** 2; if (d < bd) { bd = d; best = p; } }
+    return best.d / samples.total;
+  });
+
+  function blob(points, fill) {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => {
+      const p = project(x, y);
+      if (!i) ctx.moveTo(p.x, p.y);
+      else {
+        const [px, py] = points[i - 1], q = project(px, py);
+        ctx.quadraticCurveTo(q.x, q.y, (q.x + p.x) / 2, (q.y + p.y) / 2);
+      }
+    });
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  }
+
+  function drawBase(now) {
+    // Sea
+    const sea = ctx.createLinearGradient(0, 0, W, H);
+    sea.addColorStop(0, "#123a3a"); sea.addColorStop(.55, "#0e2c2e"); sea.addColorStop(1, "#0a1f24");
+    ctx.fillStyle = sea; ctx.fillRect(0, 0, W, H);
+
+    // Drifting wave strokes (static when reduced motion)
+    ctx.strokeStyle = "rgba(94,232,181,.13)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    const drift = reduced ? 0 : (now / 90) % 46;
+    for (let row = 0; row < 9; row++) {
+      for (let col = 0; col < 4; col++) {
+        const x = 218 + col * 52 + (row % 2) * 22 - drift * .25;
+        const y = 66 + row * 58 + Math.sin((now / 1400) + row) * (reduced ? 0 : 2);
+        if (x > W - 18) continue;
+        ctx.beginPath(); ctx.arc(x, y, 11, Math.PI * 1.08, Math.PI * 1.72); ctx.stroke();
+      }
+    }
+
+    // Landmass with a soft extruded edge for the 3D feel
+    const land = [[-30,590],[-30,120],[40,60],[120,38],[196,64],[238,118],[214,176],[262,214],[300,268],[268,330],[196,356],[178,430],[118,500],[44,548]];
+    ctx.save(); ctx.translate(0, 9); blob(land, "#081512"); ctx.restore();
+    blob(land, "#1b2b25");
+    // Inner contour rings
+    ctx.save(); ctx.globalAlpha = .5;
+    blob(land.map(([x,y]) => [x*.86+22, y*.9+28]), "#21362d");
+    blob(land.map(([x,y]) => [x*.7+48, y*.8+56]), "#274237");
+    ctx.restore();
+
+    // Hills
+    for (const [x, y, r] of [[92,196,34],[142,150,26],[104,330,30],[66,420,24],[178,104,20]]) {
+      const p = project(x, y);
+      const g = ctx.createRadialGradient(p.x - r*.3, p.y - r*.5, 2, p.x, p.y, r * p.s * 1.5);
+      g.addColorStop(0, "rgba(94,232,181,.30)"); g.addColorStop(1, "rgba(94,232,181,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, r * p.s * 1.5, r * p.s, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function tracePath(upto) {
+    ctx.beginPath();
+    let started = false;
+    for (const p of samples) {
+      if (p.d / samples.total > upto) break;
+      const q = project(p.x, p.y);
+      started ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
+      started = true;
+    }
+    if (upto > 0) { const e = pointAt(upto), q = project(e.x, e.y); ctx.lineTo(q.x, q.y); }
+  }
+
+  function draw(now = performance.now()) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawBase(now);
+
+    // Remaining route: dashed, dim
+    ctx.save();
+    ctx.setLineDash([2, 9]); ctx.lineWidth = 4; ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(242,247,244,.34)";
+    tracePath(1); ctx.stroke();
+    ctx.restore();
+
+    // Travelled route: mint glow + core
+    if (t > 0) {
+      ctx.save();
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.shadowColor = "rgba(94,232,181,.75)"; ctx.shadowBlur = 14;
+      ctx.strokeStyle = "#0d8a6a"; ctx.lineWidth = 5;
+      tracePath(t); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.strokeStyle = "#eafff5"; ctx.lineWidth = 2;
+      tracePath(t); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Stops
+    stops.forEach((s, i) => {
+      const lit = t >= stopT[i] - 0.001;
+      const p = project(s.x, s.y);
+      const r = (lit ? 10 : 7) * p.s + 2;
+      if (lit && !reduced) {
+        const pulse = 1 + 0.35 * Math.sin(now / 380 - i);
+        ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.9 * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(94,232,181,.16)"; ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(p.x, p.y + 3, r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = lit ? "#0d8a6a" : "#ffffff"; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = lit ? "#eafff5" : "rgba(242,247,244,.55)"; ctx.stroke();
+      if (lit) {
+        ctx.fillStyle = "#ffffff"; ctx.font = `900 ${Math.round(11 * p.s + 2)}px sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(String(i + 1), p.x, p.y + 0.5);
+      }
+    });
+
+    // Traveller: train on rail legs, hiker after the trailhead
+    const pos = pointAt(t);
+    const mode = stops[Math.min(pos.seg, stops.length - 1)].mode;
+    const bob = reduced ? 0 : Math.abs(Math.sin(now / 240)) * 4;
+    const p = project(pos.x, pos.y, 16 + bob);
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 22 + bob, 17 * p.s, 6 * p.s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0,0,0,.38)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, 21 * p.s + 3, 0, Math.PI * 2);
+    ctx.fillStyle = "#14171a"; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = "#0d8a6a"; ctx.stroke();
+    ctx.font = `${Math.round(22 * p.s + 3)}px sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(mode === "train" ? "🚆" : "🥾", p.x, p.y + 1);
+  }
+
+  function syncUI() {
+    progress.value = Math.round(t * 1000);
+    progress.style.setProperty("--p", (t * 100) + "%");
+    toggle.textContent = playing ? "❚❚" : (t >= 1 ? "↻" : "▶");
+    toggle.setAttribute("aria-label", playing ? "暂停" : (t >= 1 ? "重播" : "播放"));
+    let current = 0;
+    stops.forEach((s, i) => {
+      const lit = t >= stopT[i] - 0.001;
+      dots[i].classList.toggle("on", lit);
+      if (lit) current = i;
+    });
+    day.textContent = stops[current].day;
+    if (current !== announced) {
+      announced = current;
+      placeName.textContent = stops[current].name;
+      placeMeta.textContent = stops[current].meta;
+      place.classList.add("show");
+      clearTimeout(placeTimer);
+      placeTimer = setTimeout(() => place.classList.remove("show"), reduced ? 4000 : 2600);
+    }
+  }
+
+  function frame(now) {
+    const dt = Math.min(64, now - last); last = now;
+    if (playing) {
+      t = Math.min(1, t + dt / DURATION);
+      if (t >= 1) playing = false;
+      syncUI();
+    }
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+
+  toggle.addEventListener("click", () => {
+    if (t >= 1) { t = 0; announced = -1; }
+    playing = !playing;
+    last = performance.now();
+    syncUI(); draw();
+  });
+  progress.addEventListener("input", () => {
+    t = progress.value / 1000;
+    if (t < 1 && announced > 0 && t < stopT[announced]) announced = -1;
+    syncUI(); draw();
+  });
+
+  if (reduced) { t = 0; }        // start paused; user presses play
+  resize(); syncUI();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

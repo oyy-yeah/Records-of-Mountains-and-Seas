@@ -44,9 +44,9 @@ function parseMultipart(buf, boundary) {
 createServer(async (req, res) => {
   const u = new URL(req.url, "http://localhost");
   try {
-    if (u.pathname === "/") {
+    if (u.pathname === "/" || u.pathname === "/map.html") {
       res.writeHead(200, { "content-type": "text/html" });
-      return res.end(await readFile(join(ROOT, "public/index.html")));
+      return res.end(await readFile(join(ROOT, "public", u.pathname === "/" ? "index.html" : "map.html")));
     }
     if (u.pathname.startsWith("/output/") || u.pathname.startsWith("/uploads/")) {
       const dir = u.pathname.startsWith("/output/") ? OUT : UP;
