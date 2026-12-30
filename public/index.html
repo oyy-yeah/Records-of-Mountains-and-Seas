@@ -99,7 +99,7 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 .presets button:active{transform:scale(.94)}
 .presets button.on{background:#14171a;color:#fff}
 
-#v-ask.on{display:flex;flex-direction:column;height:calc(100dvh - 110px)}
+#v-ask.on{display:flex;flex-direction:column;height:calc(100dvh - 96px)}
 #v-ask .chat{flex:1;overflow-y:auto;padding-bottom:8px}
 #v-ask .chips{margin:8px 0}
 .grid .g.sel{outline:3px solid #14171a;outline-offset:-3px}
@@ -119,6 +119,12 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 .tl i{position:absolute;left:-22px;top:13px;width:12px;height:12px;border-radius:50%;
  background:#fff;border:3px solid #0d8a6a;flex:none}
 .tl b{display:block;font-size:15px}.tl span{font-size:12px;color:#737d85}
+
+.pillbtn{display:inline-block;background:#14171a;color:#fff;border:0;border-radius:999px;
+ padding:12px 22px;font-size:14px;font-weight:700;cursor:pointer;transition:transform .15s}
+.pillbtn:active{transform:scale(.95)}
+.emptybox{text-align:center;padding:44px 20px;color:#9aa3ab;font-size:14px}
+.emptybox .pillbtn{margin-top:16px}
 </style></head><body>
 <div class="phone">
 <div id="login" style="position:fixed;inset:0;background:#fff;z-index:50;display:none;
@@ -135,26 +141,7 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 <section class="view on" id="v-trip">
  <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
  <div class="bell">🔔</div><button class="new">+ 新建</button></header>
- <div class="hero">
-  <canvas id="heroMap" width="780" height="520"></canvas>
-  <div class="hero-t"><b>麦理浩径</b><span>2天1夜 · 6个地点</span></div>
-  <button class="hero-btn" onclick="go('create');tool('map')">3D 旅行图</button>
- </div>
- <div class="row"><h2>旅程时间线</h2><span class="mut"><span id="planCount">0</span> 素材</span></div>
- <div class="timeline">
-  <div class="tl"><i></i><div><b>东坝</b><span>破边洲 · Day 1 上午</span></div></div>
-  <div class="tl"><i></i><div><b>浪茄湾</b><span>海湾 · Day 1 中午</span></div></div>
-  <div class="tl"><i></i><div><b>西湾</b><span>垭口全景 · Day 1 下午</span></div></div>
-  <div class="tl"><i></i><div><b>咸田湾</b><span>扎营 · Day 1 傍晚</span></div></div>
-  <div class="tl"><i></i><div><b>赤径</b><span>渡轮返程 · Day 2</span></div></div>
- </div>
- <div class="row"><h2>附近路线</h2><span class="mut">全部</span></div>
- <div class="routes">
-  <div class="route"><div class="img" style="background:linear-gradient(150deg,#8cbf8c,#5d8f5a)"></div>
-   <div class="t"><b>麦理浩径精华段</b><div class="mut">西贡 · 2天1夜</div></div></div>
-  <div class="route"><div class="img" style="background:linear-gradient(150deg,#a8d2e6,#6fa8c9)"></div>
-   <div class="t"><b>破边洲环线</b><div class="mut">万宜水库 · 半日</div></div></div>
- </div>
+ <div id="tripBox"></div>
 </section>
 <section class="view" id="v-media">
  <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
@@ -249,7 +236,7 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;
  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
 async function refresh(){try{media=await(await fetch('/api/media')).json();}catch(e){media=[];}
  document.getElementById('grid').innerHTML=media.length?media.map(m=>
-  `<div class="g ${selId===m.id?'sel':''}" onclick="sel('${m.id}')"><img src="/output/${m.id}.jpg"><span>${m.tags.join(' · ')}</span></div>`).join(''):'<div class="empty">暂无素材，导入照片开始</div>';
+  `<div class="g ${selId===m.id?'sel':''}" onclick="sel('${m.id}')"><img src="/output/${m.id}.jpg"><span>${m.tags.join(' · ')}</span></div>`).join(''):'<div class="emptybox">还没有素材<br><button class="pillbtn" onclick="document.getElementById(\'file\').click()">添加一份素材</button></div>';
  document.getElementById('planCount').textContent=media.length;
  document.getElementById('importRec').textContent=media.length+' 素材';}
 async function upload(){const fd=new FormData();
@@ -315,7 +302,7 @@ function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecogniti
  r.onresult=e=>{document.getElementById('narration').value+=e.results[0][0].transcript;};
  r.onerror=()=>toast('语音识别失败');r.start();}
 
-(function(){const c=document.getElementById('heroMap');if(!c)return;const x=c.getContext('2d');
+function drawHero(){const c=document.getElementById('heroMap');if(!c)return;const x=c.getContext('2d');
  const g=x.createLinearGradient(0,0,0,520);g.addColorStop(0,'#eaf4ee');g.addColorStop(.6,'#dff0ea');g.addColorStop(1,'#bfe0ea');
  x.fillStyle=g;x.fillRect(0,0,780,520);
  x.fillStyle='#cfe6d8';x.beginPath();x.moveTo(0,0);x.lineTo(780,0);x.lineTo(780,190);
@@ -329,7 +316,7 @@ function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecogniti
  pts.forEach(([px,py],i)=>{x.beginPath();x.arc(px,py,15,0,7);x.fillStyle='#fff';x.fill();
   x.lineWidth=5;x.strokeStyle='#0d8a6a';x.stroke();
   x.fillStyle='#0d8a6a';x.font='bold 17px sans-serif';x.textAlign='center';
-  x.fillText(String(i+1),px,py+6);});})();
+  x.fillText(String(i+1),px,py+6);});}
 
 function cfg(){try{return JSON.parse(localStorage.getItem('shj-cfg')||'{}')}catch(e){return{}}}
 function keyForm(){const c=cfg();const box=document.getElementById('keyBox');
@@ -396,6 +383,17 @@ async function loadTimeline(){try{const n=await(await fetch('/api/timeline')).js
 async function loadDrafts(){try{const d=await(await fetch('/api/drafts')).json();
  if(d.length)document.getElementById('draftState').textContent=
   d[0].title+' · '+new Date(d[0].at).toLocaleString();}catch(e){}}
-loadTimeline();loadDrafts();
+
+async function loadTrip(){const box=document.getElementById('tripBox');
+ try{const d=await(await fetch('/api/trip')).json();
+  if(!d.mediaCount){box.innerHTML=`<div class="emptybox">还没有旅程记录<br>
+   <button class="pillbtn" onclick="go('media')">添加一份素材</button></div>`;return;}
+  box.innerHTML=`<div class="hero"><canvas id="heroMap" width="780" height="520"></canvas>
+   <div class="hero-t"><b>${esc(d.title)}</b><span>${d.mediaCount} 个素材</span></div>
+   <button class="hero-btn" onclick="go('create');tool('map')">3D 旅行图</button></div>
+  <div class="row"><h2>旅程时间线</h2></div><div class="timeline"></div>`;
+  drawHero();loadTimeline();
+ }catch(e){box.innerHTML='<div class="emptybox">加载失败</div>';}}
+loadTrip();loadDrafts();
 refresh();
 </script></body></html>

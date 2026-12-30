@@ -219,6 +219,13 @@ createServer(async (req, res) => {
       }
       return json(res, { pace, storyboard });
     }
+
+    if (u.pathname === "/api/trip") {
+      const stops = [...new Set(media.flatMap(m => m.tags))].slice(0, 6);
+      return json(res, { title: media.length ? "我的旅程" : "",
+        mediaCount: media.length, stops,
+        routes: [] });
+    }
     json(res, { error: "not found" }, 404);
   } catch (e) { json(res, { error: String(e) }, 500); }
 }).listen(3210, () => console.log("山海记 http://localhost:3210"));
