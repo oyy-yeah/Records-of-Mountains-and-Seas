@@ -352,13 +352,13 @@ function saveKey(){const c={baseURL:document.getElementById('kBase').value.trim(
  localStorage.setItem('shj-cfg',JSON.stringify(c));
  document.getElementById('keyState').textContent=c.apiKey?('已配置 · 限额 ¥'+c.limit+'/月'):'待配置 · 限额 ¥50/月';
  document.getElementById('keyBox').innerHTML='';toast('密钥已保存（仅存本机）');}
-async function aiChat(q){const c=cfg();if(!c.apiKey)return null;
+async function aiChat(q){const c={};
  const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},
   body:JSON.stringify({...c,messages:[
    {role:'system',content:'你是山海记的旅行与剪辑助手，回答简洁。'},
    {role:'user',content:q}]})});
- return (await r.json()).text;}
-async function tagAll(){const c=cfg();if(!c.apiKey){toast('先在「我的」配置密钥');return;}
+ const d=await r.json();if(d.warn)toast(d.warn);return d.text||d.error;}
+async function tagAll(){const c={};
  toast('AI 打标中…');
  for(const m of media){await fetch('/api/tag',{method:'POST',
   headers:{'content-type':'application/json'},body:JSON.stringify({...c,id:m.id})});}

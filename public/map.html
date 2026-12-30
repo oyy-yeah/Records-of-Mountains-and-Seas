@@ -366,5 +366,27 @@
   requestAnimationFrame(frame);
 })();
 </script>
+
+<script>
+fetch((location.pathname.startsWith('/shanhaiji')?'/shanhaiji':'')+'/api/config',
+ {headers:{'x-token':localStorage.getItem('shj-token')||''}})
+ .then(r=>r.json()).then(cfg=>{
+  if(!cfg.amapKey)return;
+  const sc=document.createElement('script');
+  sc.src='https://webapi.amap.com/maps?v=2.0&key='+cfg.amapKey;
+  sc.onload=()=>{
+   const stage=document.querySelector('.stage');
+   const div=document.createElement('div');
+   div.style.cssText='position:absolute;inset:0;z-index:2';
+   stage.appendChild(div);
+   const map=new AMap.Map(div,{zoom:11,center:[114.35,22.42]});
+   const path=[[114.27,22.55],[114.30,22.45],[114.36,22.42],[114.38,22.40],[114.39,22.39]];
+   new AMap.Polyline({map,path,strokeColor:'#0d8a6a',strokeWeight:5,strokeStyle:'dashed'});
+   path.forEach((p,i)=>new AMap.Marker({map,position:p,
+    label:{content:String(i+1),direction:'top'}}));
+  };
+  document.head.appendChild(sc);
+ }).catch(()=>{});
+</script>
 </body>
 </html>

@@ -18,9 +18,17 @@ let media = db.media, storyboard = db.storyboard;
 const save = () => { db.media = media; db.storyboard = storyboard;
   writeFileSync(DB, JSON.stringify(db)); };
 const hash = (s, salt="") => createHash("sha256").update(salt + s).digest("hex");
-const tokens = new Set();
-const newToken = () => { const k = createHash("sha256")
-  .update(String(Date.now()) + Math.random()).digest("hex"); tokens.add(k); return k; };
+const tokens = new Map();
+const newToken = (user) => { const k = createHash("sha256")
+  .update(String(Date.now()) + Math.random()).digest("hex"); tokens.set(k, user); return k; };
+db.aiUsage ??= 0;
+const AI = { baseURL: process.env.SHJ_AI_BASE || "", apiKey: process.env.SHJ_AI_KEY || "",
+  model: process.env.SHJ_AI_MODEL || "", limit: 10 };
+const aiGate = (res) => {
+  if (!AI.apiKey) { json(res, { error: "AI 未配置，联系管理员" }, 503); return false; }
+  if (db.aiUsage >= AI.limit) { json(res, { error: "ai额度快空啦 联系管理员充钱" }, 402); return false; }
+  return true; };
+const aiCharge = (cost) => { db.aiUsage = +(db.aiUsage + cost).toFixed(4); save(); };
 const MIME = { ".html": "text/html", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".png": "image/png" };
 const run = (args) => new Promise((res) => execFile("ffmpeg", args, () => res()));
 const json = (res, o, s = 200) => { res.writeHead(s, { "content-type": "application/json" }); res.end(JSON.stringify(o)); };
@@ -59,6 +67,8 @@ createServer(async (req, res) => {
     && !["/api/login", "/api/register"].includes(u.pathname)
     && !tokens.has(req.headers["x-token"] || ""))
     return json(res, { error: "未登录" }, 401);
+  const me = tokens.get(req.headers["x-token"] || "") || "";
+  const myMedia = () => media.filter(m => !m.owner || m.owner === me);
   try {
     if (u.pathname === "/" || u.pathname === "/map.html") {
       res.writeHead(200, { "content-type": "text/html" });
@@ -70,7 +80,7 @@ createServer(async (req, res) => {
       res.writeHead(200, { "content-type": MIME[extname(file)] || "application/octet-stream" });
       return res.end(await readFile(file));
     }
-    if (u.pathname === "/api/media") return json(res, media);
+    if (u.pathname === "/api/media") return json(res, myMedia());
     const chunks = []; for await (const c of req) chunks.push(c);
     const body = Buffer.concat(chunks);
     if (u.pathname === "/api/upload") {
@@ -79,7 +89,7 @@ createServer(async (req, res) => {
       for (const part of parseMultipart(body, boundary)) {
         const name = Date.now() + "_" + part.name.replace(/[^\w.\u4e00-\u9fa5-]/g, "_");
         await writeFile(join(UP, name), part.data);
-        const m = { id: randomUUID().slice(0, 8), name,
+        const m = { id: randomUUID().slice(0, 8), owner: me, name,
           type: /\.(mp4|mov|webm)$/i.test(name) ? "video" : "image",
           time: Date.now(), tags: tagByName(part.name) };
         media.push(m); added.push(m); await thumb(m);
@@ -121,21 +131,25 @@ createServer(async (req, res) => {
     }
 
     if (u.pathname === "/api/chat") {
-      const { baseURL, apiKey, model, messages } = JSON.parse(body.toString());
-      if (!baseURL || !apiKey || !model) return json(res, { error: "未配置密钥" }, 400);
+      const { messages } = JSON.parse(body.toString());
+      if (!aiGate(res)) return;
+      const { baseURL, apiKey, model } = AI;
       const r = await fetch(baseURL.replace(/\/$/, "") + "/chat/completions", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: "Bearer " + apiKey },
         body: JSON.stringify({ model, messages }),
       });
       const d = await r.json();
-      return json(res, { text: d.choices?.[0]?.message?.content || d.error?.message || "无响应" });
+      aiCharge(0.02);
+      return json(res, { text: d.choices?.[0]?.message?.content || d.error?.message || "无响应",
+        warn: db.aiUsage >= AI.limit * 0.8 ? "ai额度快空啦 联系管理员充钱" : "" });
     }
     if (u.pathname === "/api/tag") {
-      const { baseURL, apiKey, model, id } = JSON.parse(body.toString());
-      const m = media.find(x => x.id === id);
+      const { id } = JSON.parse(body.toString());
+      const m = media.find(x => x.id === id && (!x.owner || x.owner === me));
       if (!m) return json(res, { error: "素材不存在" }, 404);
-      if (!baseURL || !apiKey || !model) return json(res, { error: "未配置密钥" }, 400);
+      if (!aiGate(res)) return;
+      const { baseURL, apiKey, model } = AI;
       const img = await readFile(join(OUT, m.id + ".jpg"));
       const r = await fetch(baseURL.replace(/\/$/, "") + "/chat/completions", {
         method: "POST",
@@ -147,6 +161,7 @@ createServer(async (req, res) => {
       });
       const d = await r.json();
       const text = d.choices?.[0]?.message?.content || "";
+      aiCharge(0.05);
       if (text) m.tags = text.split(/[、,，\s]+/).filter(Boolean).slice(0, 5);
       return json(res, m);
     }
@@ -164,7 +179,7 @@ createServer(async (req, res) => {
       if (i < 0) return json(res, { error: "邀请码无效" }, 403);
       db.invites.splice(i, 1);
       db.users[name] = name + ":" + hash(pass, name); save();
-      return json(res, { ok: true, token: newToken() });
+      return json(res, { ok: true, token: newToken(name) });
     }
     if (u.pathname === "/api/login") {
       const { name, pass } = JSON.parse(body.toString());
@@ -172,7 +187,7 @@ createServer(async (req, res) => {
       if (!db.users[name]) return json(res, { error: "账号不存在，先注册" }, 404);
       const ok = db.users[name] === name + ":" + hash(pass || "", name)
         || db.users[name] === hash(pass || "");
-      return ok ? json(res, { ok: true, token: newToken() })
+      return ok ? json(res, { ok: true, token: newToken(name) })
         : json(res, { error: "密码错误" }, 401);
     }
     if (u.pathname === "/api/highlight") {
@@ -192,7 +207,7 @@ createServer(async (req, res) => {
     }
     if (u.pathname === "/api/timeline") {
       const nodes = {};
-      for (const m of media) {
+      for (const m of myMedia()) {
         const d = new Date(m.time);
         const key = `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, "0")}:00`;
         (nodes[key] ||= []).push(m.id);
@@ -201,10 +216,10 @@ createServer(async (req, res) => {
     }
     if (u.pathname === "/api/draft") {
       const d = JSON.parse(body.toString());
-      db.drafts = [d, ...db.drafts.filter(x => x.title !== d.title)].slice(0, 20);
+      d.owner = me; db.drafts = [d, ...db.drafts.filter(x => !(x.owner === me && x.title === d.title))].slice(0, 100);
       save(); return json(res, db.drafts);
     }
-    if (u.pathname === "/api/drafts") return json(res, db.drafts);
+    if (u.pathname === "/api/drafts") return json(res, db.drafts.filter(x => !x.owner || x.owner === me));
     if (u.pathname === "/api/adjust") {
       const { cmd } = JSON.parse(body.toString());
       let pace = null;
@@ -221,9 +236,9 @@ createServer(async (req, res) => {
     }
 
     if (u.pathname === "/api/trip") {
-      const stops = [...new Set(media.flatMap(m => m.tags))].slice(0, 6);
-      return json(res, { title: media.length ? "我的旅程" : "",
-        mediaCount: media.length, stops,
+      const stops = [...new Set(myMedia().flatMap(m => m.tags))].slice(0, 6);
+      return json(res, { title: myMedia().length ? "我的旅程" : "",
+        mediaCount: myMedia().length, stops,
         routes: [] });
     }
 
@@ -237,6 +252,8 @@ createServer(async (req, res) => {
       db.users[name] = name + ":" + hash(newPass, name); save();
       return json(res, { ok: true });
     }
+    if (u.pathname === "/api/config")
+      return json(res, { amapKey: process.env.SHJ_AMAP_KEY || "" });
     json(res, { error: "not found" }, 404);
   } catch (e) { json(res, { error: String(e) }, 500); }
 }).listen(3210, () => console.log("山海记 http://localhost:3210"));
