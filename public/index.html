@@ -236,7 +236,7 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;
 async function refresh(){try{media=await(await fetch('/api/media')).json();}catch(e){media=[];}
  document.getElementById('grid').innerHTML=media.length?media.map(m=>
   `<div class="g ${selId===m.id?'sel':''}" onclick="sel('${m.id}')"><img src="/output/${m.id}.jpg"><span>${m.tags.join(' · ')}</span></div>`).join(''):'<div class="emptybox">还没有素材<br><button class="pillbtn" onclick="document.getElementById(\'file\').click()">添加一份素材</button></div>';
- document.getElementById('planCount').textContent=media.length;
+ const pc=document.getElementById('planCount');if(pc)pc.textContent=media.length;
  document.getElementById('importRec').textContent=media.length+' 素材';}
 async function upload(){const fd=new FormData();
  for(const f of document.getElementById('files').files)fd.append('files',f);
