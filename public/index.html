@@ -134,6 +134,11 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 }
 
 #v-ask .inputrow,#v-ask .chat + .chips{position:relative;top:10px}
+
+.askfoot{position:fixed;left:50%;transform:translateX(-50%);
+ width:min(398px,calc(100% - 32px));
+ bottom:calc(84px + env(safe-area-inset-bottom));z-index:8;background:#fff;padding-top:6px}
+#v-ask .chat{padding-bottom:150px}
 </style></head><body>
 <div class="phone">
 <div id="login" style="position:fixed;inset:0;background:#fff;z-index:50;display:none;
@@ -149,12 +154,12 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 </div>
 <section class="view on" id="v-trip">
  <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
- <div class="bell">🔔</div><button class="new">+ 新建</button></header>
+ <div class="bell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><button class="new">+ 新建</button></header>
  <div id="tripBox"></div>
 </section>
 <section class="view" id="v-media">
  <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
- <div class="bell">🔔</div><button class="new">+ 新建</button></header>
+ <div class="bell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><button class="new">+ 新建</button></header>
  <h2 style="font-size:22px">素材</h2>
  <div class="import" onclick="document.getElementById('files').click()">
   <b>+ 导入照片 / 视频</b></div>
@@ -173,7 +178,7 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 </section>
 <section class="view" id="v-create">
  <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
- <div class="bell">🔔</div><button class="new">+ 新建</button></header>
+ <div class="bell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><button class="new">+ 新建</button></header>
  <h2 style="font-size:22px">创作</h2>
  <div class="big mint" onclick="tool('poster')"><div class="img" style="background:linear-gradient(120deg,#a8d2e6,#8cbf8c)"></div>
   <h3>打卡图</h3></div>
@@ -206,23 +211,29 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
  </div>
 </section>
 <section class="view" id="v-ask">
- <h2 style="font-size:20px">问 AI</h2>
-  <h2>讲述这段旅程</h2>
- <div class="chips"><button class="chip" onclick="voice()">🎙 语音讲述</button></div>
- <textarea id="narration" placeholder="例：翻过垭口，海一下子出现在眼前。晚上在咸田湾扎营。"></textarea>
- <button class="btn" onclick="align()">生成分镜</button>
-<div class="chat" id="chat">
+ <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div></header>
+ <div class="chat" id="chat">
   <div class="bubble me-b">成片节奏快一点，多放海湾</div>
   <div class="bubble ai-b">好，已压缩赶路段，海湾片段延长至 8 秒。</div>
  </div>
- <div class="chips">
-  <button class="chip" onclick="ask('节奏快一点')">节奏快一点</button>
-  <button class="chip" onclick="ask('生成打卡图')">生成打卡图</button>
-  <button class="chip" onclick="ask('附近有什么路线')">附近路线</button>
+ <div id="narBox" style="display:none">
+  <textarea id="narration" placeholder="讲述这段旅程…"></textarea>
+  <div class="chips">
+   <button class="chip" onclick="voice()">语音讲述</button>
+   <button class="chip" onclick="align()">生成分镜</button>
+  </div>
  </div>
- <div class="inputrow"><input id="q" placeholder="问点什么…"
-  onkeydown="if(event.key==='Enter')ask(this.value)">
-  <button class="send" onclick="ask(document.getElementById('q').value)">↑</button></div>
+ <div class="askfoot">
+  <div class="chips">
+   <button class="chip" onclick="toggleNar()">讲述这段旅程</button>
+   <button class="chip" onclick="ask('节奏快一点')">节奏快一点</button>
+   <button class="chip" onclick="ask('生成打卡图')">生成打卡图</button>
+   <button class="chip" onclick="ask('附近有什么路线')">附近路线</button>
+  </div>
+  <div class="inputrow"><input id="q" placeholder="问点什么…"
+   onkeydown="if(event.key==='Enter')ask(this.value)">
+   <button class="send" onclick="ask(document.getElementById('q').value)">↑</button></div>
+ </div>
 </section>
 <nav>
  <button class="ask" onclick="go('ask')">问 AI</button>
@@ -456,6 +467,10 @@ async function changePass(){const r=await fetch('/api/password',{method:'POST',
  const d=await r.json();
  if(d.ok){document.getElementById('oldPass').value='';document.getElementById('newPass').value='';document.getElementById('passBox').innerHTML='';toast('密码已修改');}
  else toast(d.error||'修改失败');}
+paintAvatar();
+
+function toggleNar(){const b=document.getElementById('narBox');
+ b.style.display=b.style.display==='none'?'block':'none';}
 paintAvatar();
 refresh();
 </script></body></html>
