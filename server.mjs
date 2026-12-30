@@ -144,7 +144,12 @@ createServer(async (req, res) => {
 
     if (u.pathname === "/api/register") {
       const { name, pass, invite } = JSON.parse(body.toString());
-      if (!name || !pass) return json(res, { error: "填用户名和密码" }, 400);
+      if (!/^[\w\u4e00-\u9fa5]{3,16}$/.test(name || ""))
+        return json(res, { error: "用户名3-16位，字母数字下划线或中文" }, 400);
+      if (!pass || pass.length < 6 || pass.length > 32)
+        return json(res, { error: "密码6-32位" }, 400);
+      if (!invite || !/^[A-Za-z0-9-]{4,20}$/.test(invite.trim()))
+        return json(res, { error: "邀请码格式不正确" }, 400);
       if (db.users[name]) return json(res, { error: "用户名已存在" }, 409);
       const i = db.invites.indexOf((invite || "").trim().toUpperCase());
       if (i < 0) return json(res, { error: "邀请码无效" }, 403);
@@ -154,6 +159,7 @@ createServer(async (req, res) => {
     }
     if (u.pathname === "/api/login") {
       const { name, pass } = JSON.parse(body.toString());
+      if (!name || !pass) return json(res, { error: "填用户名和密码" }, 400);
       if (!db.users[name]) return json(res, { error: "账号不存在，先注册" }, 404);
       return db.users[name] === hash(pass || "")
         ? json(res, { ok: true }) : json(res, { error: "密码错误" }, 401);
