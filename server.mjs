@@ -1,0 +1,105 @@
+import { createServer } from "node:http";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { join, basename, extname, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+
+const ROOT = dirname(fileURLToPath(import.meta.url));
+const UP = join(ROOT, "uploads"), OUT = join(ROOT, "output");
+await mkdir(UP, { recursive: true }); await mkdir(OUT, { recursive: true });
+let media = [], storyboard = [];
+const MIME = { ".html": "text/html", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".png": "image/png" };
+const run = (args) => new Promise((res) => execFile("ffmpeg", args, () => res()));
+const json = (res, o, s = 200) => { res.writeHead(s, { "content-type": "application/json" }); res.end(JSON.stringify(o)); };
+
+function tagByName(name) {
+  const t = [];
+  for (const [k, v] of Object.entries({ 海: "海湾", 山: "山地", 营: "营地", 日出: "日出", 日落: "日落", 夜: "夜景", 人: "人物", 吃: "美食", 城: "城市", 桥: "桥梁" }))
+    if (name.includes(k)) t.push(v);
+  return t.length ? t : ["旅途"];
+}
+async function thumb(m) {
+  const out = join(OUT, m.id + ".jpg");
+  await run(m.type === "video"
+    ? ["-y", "-ss", "1", "-i", join(UP, m.name), "-frames:v", "1", "-vf", "scale=480:-1", out]
+    : ["-y", "-i", join(UP, m.name), "-vf", "scale=480:-1", out]);
+}
+function parseMultipart(buf, boundary) {
+  const parts = [], sep = Buffer.from("--" + boundary);
+  let start = buf.indexOf(sep);
+  while (start !== -1) {
+    const headEnd = buf.indexOf("\r\n\r\n", start);
+    if (headEnd === -1) break;
+    const head = buf.slice(start, headEnd).toString();
+    const next = buf.indexOf(sep, headEnd);
+    if (next === -1) break;
+    const name = /filename="([^"]*)"/.exec(head)?.[1];
+    if (name) parts.push({ name, data: buf.slice(headEnd + 4, next - 2) });
+    start = next;
+  }
+  return parts;
+}
+
+createServer(async (req, res) => {
+  const u = new URL(req.url, "http://localhost");
+  try {
+    if (u.pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html" });
+      return res.end(await readFile(join(ROOT, "public/index.html")));
+    }
+    if (u.pathname.startsWith("/output/") || u.pathname.startsWith("/uploads/")) {
+      const dir = u.pathname.startsWith("/output/") ? OUT : UP;
+      const file = join(dir, basename(u.pathname));
+      res.writeHead(200, { "content-type": MIME[extname(file)] || "application/octet-stream" });
+      return res.end(await readFile(file));
+    }
+    if (u.pathname === "/api/media") return json(res, media);
+    const chunks = []; for await (const c of req) chunks.push(c);
+    const body = Buffer.concat(chunks);
+    if (u.pathname === "/api/upload") {
+      const boundary = /boundary=(.+)$/.exec(req.headers["content-type"] || "")?.[1];
+      const added = [];
+      for (const part of parseMultipart(body, boundary)) {
+        const name = Date.now() + "_" + part.name.replace(/[^\w.\u4e00-\u9fa5-]/g, "_");
+        await writeFile(join(UP, name), part.data);
+        const m = { id: randomUUID().slice(0, 8), name,
+          type: /\.(mp4|mov|webm)$/i.test(name) ? "video" : "image",
+          time: Date.now(), tags: tagByName(part.name) };
+        media.push(m); added.push(m); await thumb(m);
+      }
+      media.sort((a, b) => a.time - b.time);
+      return json(res, added);
+    }
+    if (u.pathname === "/api/align") {
+      const { narration } = JSON.parse(body.toString());
+      const sentences = String(narration).split(/[。！？\n]+/).map(s => s.trim()).filter(Boolean);
+      storyboard = sentences.map((s, i) => {
+        const scored = media.map(m => ({ m, score: m.tags.reduce((a, t) => a + (s.includes(t) ? 1 : 0), 0) }))
+          .sort((a, b) => b.score - a.score);
+        const pick = scored[0]?.score > 0 ? scored[0].m : media[i % Math.max(media.length, 1)];
+        return { sentence: s, mediaId: pick?.id ?? null };
+      });
+      return json(res, storyboard);
+    }
+    if (u.pathname === "/api/render") {
+      if (!storyboard.length) return json(res, { error: "先生成分镜" }, 400);
+      const parts = [];
+      for (let i = 0; i < storyboard.length; i++) {
+        const m = media.find(x => x.id === storyboard[i].mediaId); if (!m) continue;
+        const part = join(OUT, `part${i}.mp4`);
+        const sub = storyboard[i].sentence.replace(/[':\\]/g, " ");
+        const vf = `scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,drawtext=text='${sub}':fontsize=36:fontcolor=white:borderw=2:x=(w-text_w)/2:y=h-80`;
+        await run(m.type === "video"
+          ? ["-y", "-t", "4", "-i", join(UP, m.name), "-vf", vf, "-an", "-r", "30", part]
+          : ["-y", "-loop", "1", "-t", "3", "-i", join(UP, m.name), "-vf", vf, "-r", "30", part]);
+        parts.push(part);
+      }
+      const list = join(OUT, "list.txt");
+      await writeFile(list, parts.map(p => `file '${p.replace(/\\/g, "/")}'`).join("\n"));
+      await run(["-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", join(OUT, "film.mp4")]);
+      return json(res, { film: "/output/film.mp4" });
+    }
+    json(res, { error: "not found" }, 404);
+  } catch (e) { json(res, { error: String(e) }, 500); }
+}).listen(3210, () => console.log("山海记 http://localhost:3210"));
