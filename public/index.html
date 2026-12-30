@@ -374,8 +374,14 @@ async function auth(){const name=document.getElementById('uName').value.trim();
  const r=await fetch(isReg?'/api/register':'/api/login',{method:'POST',
   headers:{'content-type':'application/json'},
   body:JSON.stringify({name,pass,invite})});const d=await r.json();
- if(d.ok){localStorage.setItem('shj-user',name);localStorage.setItem('shj-token',d.token||'');
-  document.getElementById('login').style.display='none';toast('欢迎，'+name);}
+ if(d.ok&&isReg){authMode();
+  document.getElementById('uName').value='';
+  document.getElementById('uPass').value='';
+  document.getElementById('uInvite').value='';
+  authErr('');toast('注册成功，请登录');}
+ else if(d.ok){localStorage.setItem('shj-user',name);localStorage.setItem('shj-token',d.token||'');
+  document.getElementById('uPass').value='';
+  document.getElementById('login').style.display='none';paintAvatar();toast('欢迎，'+name);}
  else authErr(d.error||'失败');}
 function logout(){localStorage.removeItem('shj-user');localStorage.removeItem('shj-token');
  document.getElementById('login').style.display='flex';}
@@ -438,7 +444,7 @@ async function changePass(){const r=await fetch('/api/password',{method:'POST',
   oldPass:document.getElementById('oldPass').value,
   newPass:document.getElementById('newPass').value})});
  const d=await r.json();
- if(d.ok){document.getElementById('passBox').innerHTML='';toast('密码已修改');}
+ if(d.ok){document.getElementById('oldPass').value='';document.getElementById('newPass').value='';document.getElementById('passBox').innerHTML='';toast('密码已修改');}
  else toast(d.error||'修改失败');}
 paintAvatar();
 refresh();
