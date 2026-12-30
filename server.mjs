@@ -254,6 +254,18 @@ createServer(async (req, res) => {
     }
     if (u.pathname === "/api/config")
       return json(res, { amapKey: process.env.SHJ_AMAP_KEY || "", amapSecret: process.env.SHJ_AMAP_SECRET || "" });
+
+    if (u.pathname === "/api/plans") {
+      db.plans ??= [];
+      if (req.method === "POST") {
+        const plan = JSON.parse(body.toString());
+        plan.id = plan.id || randomUUID().slice(0, 8);
+        plan.owner = me;
+        db.plans = [plan, ...db.plans.filter(x => x.id !== plan.id)];
+        save();
+      }
+      return json(res, db.plans.filter(x => x.owner === me));
+    }
     json(res, { error: "not found" }, 404);
   } catch (e) { json(res, { error: String(e) }, 500); }
 }).listen(3210, () => console.log("山海记 http://localhost:3210"));

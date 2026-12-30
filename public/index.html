@@ -171,13 +171,6 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
  <div id="draftBox"><div class="emptybox">这里空空如也</div></div>
  <div class="row"><h2>全部素材</h2><button class="chip" onclick="tagAll()">AI 打标</button></div><div class="grid" id="grid"></div>
  <div id="sb"></div>
- <div class="chips" id="paceChips">
-  <button class="chip" onclick="pace=2;this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">快节奏</button>
-  <button class="chip on" onclick="pace=3;this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">标准</button>
-  <button class="chip" onclick="pace=5;this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">慢叙事</button>
- </div>
- <button class="btn" onclick="render()">剪辑成片</button>
- <video id="film" controls></video>
 </section>
 <section class="view" id="v-create">
  <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
@@ -189,7 +182,14 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
   <h3>修图</h3></div>
  <div class="big mint" onclick="tool('map')"><div class="img" style="background:linear-gradient(120deg,#7db3e8,#4a7fc1)"></div>
   <h3>3D 旅行图</h3></div>
- <div id="toolbox"></div>
+  <div class="chips" id="paceChips">
+  <button class="chip" onclick="pace=2;this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">快节奏</button>
+  <button class="chip on" onclick="pace=3;this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">标准</button>
+  <button class="chip" onclick="pace=5;this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">慢叙事</button>
+ </div>
+ <button class="btn" onclick="render()">剪辑成片</button>
+ <video id="film" controls></video>
+<div id="toolbox"></div>
 </section>
 <section class="view" id="v-me">
  <div class="me">
@@ -238,6 +238,17 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
    onkeydown="if(event.key==='Enter')ask(this.value)">
    <button class="send" onclick="ask(document.getElementById('q').value)">↑</button></div>
  </div>
+</section>
+
+<section class="view" id="v-plan">
+ <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
+ <button class="new" onclick="go('trip')">返回</button></header>
+ <h2 style="font-size:22px">旅行计划</h2>
+ <input id="planTitle" placeholder="计划名称" style="width:100%;background:#f5f5f5;border:0;border-radius:16px;padding:16px;margin-bottom:10px">
+ <textarea id="planRoute" placeholder="路线：Day1 … Day2 …"></textarea>
+ <textarea id="planStay" placeholder="住宿"></textarea>
+ <textarea id="planFood" placeholder="餐饮"></textarea>
+ <button class="btn" onclick="savePlan()">保存计划</button>
 </section>
 <nav>
  <button class="ask" onclick="go('ask')">问 AI</button>
@@ -425,7 +436,7 @@ async function loadDrafts(){try{const d=await(await fetch('/api/drafts')).json()
  document.getElementById('draftBox').innerHTML=d.length?d.map(x=>
   `<div class="card"><div class="thumb"></div><div><b>${esc(x.title)}</b>
    <div class="mut">${new Date(x.at).toLocaleString()}</div></div></div>`).join('')
-  :'<div class="emptybox">这里空空如也<br><button class="pillbtn" onclick="go(\'ask\')">开始第一次创作吧</button></div>';
+  :'<div class="emptybox">这里空空如也</div>';
  }catch(e){}}
 
 async function loadTrip(){const box=document.getElementById('tripBox');
@@ -436,14 +447,14 @@ async function loadTrip(){const box=document.getElementById('tripBox');
    <div class="route"><div class="img" style="background:linear-gradient(150deg,#a8d2e6,#6fa8c9)"></div>
     <div class="t"><b>山野露营</b><div class="mut">周末</div></div></div></div>
    <div class="emptybox">还没有旅行记录<br>
-   <button class="pillbtn" onclick="go('media')">开始我的旅行</button></div>`;return;}
+   <button class="pillbtn" onclick="go('plan')">新建旅行计划</button><div id="planList"></div></div>`;return;}
   box.innerHTML=`<div class="hero"><canvas id="heroMap" width="780" height="520"></canvas>
    <div class="hero-t"><b>${esc(d.title)}</b><span>${d.mediaCount} 个素材</span></div>
    <button class="hero-btn" onclick="go('create');tool('map')">3D 旅行图</button></div>
   <div class="row"><h2>旅程时间线</h2></div><div class="timeline"></div>`;
   drawHero();loadTimeline();
  }catch(e){box.innerHTML='<div class="emptybox">加载失败</div>';}}
-loadTrip();loadDrafts();
+loadTrip().then(loadPlans);loadDrafts();
 
 function setAvatar(input){const f=input.files[0];if(!f)return;
  const r=new FileReader();r.onload=()=>{localStorage.setItem('shj-avatar',r.result);
@@ -488,5 +499,20 @@ function md(src){let h=esc(src);
  h=h.replace(/^\s*\d+\.\s+(.+)$/gm,'• $1');
  h=h.replace(/\n/g,'<br>');
  return h;}
+
+async function savePlan(){const plan={title:document.getElementById('planTitle').value.trim()||'未命名计划',
+ route:document.getElementById('planRoute').value,
+ stay:document.getElementById('planStay').value,
+ food:document.getElementById('planFood').value};
+ await fetch('/api/plans',{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify(plan)});
+ toast('计划已保存');go('trip');loadTrip();}
+async function loadPlans(){try{const plans=await(await fetch('/api/plans')).json();
+ const el=document.getElementById('planList');if(!el)return;
+ el.innerHTML=plans.map(x=>`<div class="card" style="text-align:left;margin-top:10px">
+  <div style="flex:1"><b>${esc(x.title)}</b>
+  <div class="mut">${esc((x.route||'').slice(0,40))}</div></div></div>`).join('');
+}catch(e){}}
+loadPlans();
 refresh();
 </script></body></html>
