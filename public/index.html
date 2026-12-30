@@ -156,12 +156,12 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
  <p class="mut" style="text-align:center;margin-top:18px;cursor:pointer" id="authSwitch" onclick="authMode()">没有账号？邀请码注册</p>
 </div>
 <section class="view on" id="v-trip">
- <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
+ <header><div class="avatar" onclick="go('me')">欧</div><b class="headName" style="margin-left:10px;font-size:16px"></b><div class="sp"></div>
  <div class="bell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><button class="new">+ 新建</button></header>
  <div id="tripBox"></div>
 </section>
 <section class="view" id="v-media">
- <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
+ <header><div class="avatar" onclick="go('me')">欧</div><b class="headName" style="margin-left:10px;font-size:16px"></b><div class="sp"></div>
  <div class="bell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><button class="new">+ 新建</button></header>
  <h2 style="font-size:22px">素材</h2>
  <div class="import" onclick="document.getElementById('files').click()">
@@ -173,7 +173,7 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
  <div id="sb"></div>
 </section>
 <section class="view" id="v-create">
- <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
+ <header><div class="avatar" onclick="go('me')">欧</div><b class="headName" style="margin-left:10px;font-size:16px"></b><div class="sp"></div>
  <div class="bell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><button class="new">+ 新建</button></header>
  <h2 style="font-size:22px">创作</h2>
  <div class="big mint" onclick="tool('poster')"><div class="img" style="background:linear-gradient(120deg,#a8d2e6,#8cbf8c)"></div>
@@ -192,6 +192,9 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 <div id="toolbox"></div>
 </section>
 <section class="view" id="v-me">
+ <div style="display:flex;justify-content:flex-end">
+  <button onclick="go('trip')" style="width:36px;height:36px;border-radius:50%;border:0;background:#f5f5f5;font-size:16px;cursor:pointer">✕</button>
+ </div>
  <div class="me">
   <div class="avatar" id="meAvatar" onclick="document.getElementById('avatarFile').click()">欧</div>
   <input type="file" id="avatarFile" accept="image/*" hidden onchange="setAvatar(this)">
@@ -214,7 +217,7 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
  </div>
 </section>
 <section class="view" id="v-ask">
- <header><div class="avatar" onclick="go('me')">欧</div>
+ <header><div class="avatar" onclick="go('me')">欧</div><b class="headName" style="margin-left:10px;font-size:16px"></b>
  <b id="askName" style="margin-left:10px;font-size:16px"></b><div class="sp"></div></header>
  <div class="chat" id="chat">
   <div class="bubble me-b">成片节奏快一点，多放海湾</div>
@@ -241,7 +244,7 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 </section>
 
 <section class="view" id="v-plan">
- <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
+ <header><div class="avatar" onclick="go('me')">欧</div><b class="headName" style="margin-left:10px;font-size:16px"></b><div class="sp"></div>
  <button class="new" onclick="go('trip')">返回</button></header>
  <h2 style="font-size:22px">旅行计划</h2>
  <input id="planTitle" placeholder="计划名称" style="width:100%;background:#f5f5f5;border:0;border-radius:16px;padding:16px;margin-bottom:10px">
@@ -280,7 +283,7 @@ function go(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove(
  window.scrollTo(0,0);}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;
  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
-async function refresh(){try{media=await(await fetch('/api/media')).json();}catch(e){media=[];}
+async function refresh(){try{media=await(await fetch('/api/media')).json();if(!Array.isArray(media))media=[];}catch(e){media=[];}
  document.getElementById('grid').innerHTML=media.length?media.map(m=>
   `<div class="g ${selId===m.id?'sel':''}" onclick="sel('${m.id}')"><img src="${BASE}/output/${m.id}.jpg"><span>${m.tags.join(' · ')}</span></div>`).join(''):'<div class="emptybox">还没有素材<br><button class="pillbtn" onclick="document.getElementById(\'file\').click()">添加一份素材</button></div>';
  const pc=document.getElementById('planCount');if(pc)pc.textContent=media.length;
@@ -462,7 +465,7 @@ function setAvatar(input){const f=input.files[0];if(!f)return;
 function paintAvatar(){const a=localStorage.getItem('shj-avatar');
  const name=localStorage.getItem('shj-user')||'欧阳';
  document.getElementById('meName').textContent=name;
- const an=document.getElementById('askName');if(an)an.textContent=name;
+ document.querySelectorAll('.headName').forEach(e=>e.textContent=name);
  const el=document.getElementById('meAvatar');
  if(a){el.innerHTML=`<img src="${a}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;}
  else el.textContent=name[0];
