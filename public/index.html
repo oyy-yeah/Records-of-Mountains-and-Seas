@@ -142,6 +142,10 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 
 .bubble pre{background:#14171a;color:#e8f5ee;border-radius:12px;padding:10px;overflow-x:auto;font-size:12px}
 .bubble code{background:rgba(20,23,26,.08);border-radius:6px;padding:1px 5px;font-size:12px}
+
+html,body{overscroll-behavior:none}
+body{position:fixed;inset:0;overflow:hidden}
+.phone{height:100dvh;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 </style></head><body>
 <div class="phone">
 <div id="login" style="position:fixed;inset:0;background:#fff;z-index:50;display:none;
@@ -517,5 +521,12 @@ async function loadPlans(){try{const plans=await(await fetch('/api/plans')).json
   <div class="mut">${esc((x.route||'').slice(0,40))}</div></div></div>`).join('');
 }catch(e){}}
 loadPlans();
+
+document.addEventListener('touchmove',e=>{
+ const sc=e.target.closest('.phone,.chat,textarea');
+ if(!sc){e.preventDefault();return;}
+ const el=sc.classList.contains('phone')?sc:sc;
+ if(el.scrollHeight<=el.clientHeight)e.preventDefault();
+},{passive:false});
 refresh();
 </script></body></html>
