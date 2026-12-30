@@ -219,7 +219,10 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 <script>
 const _fetch=window.fetch;
 window.fetch=(url,opt={})=>{opt.headers={...(opt.headers||{}),
- 'x-token':localStorage.getItem('shj-token')||''};return _fetch(url,opt);};
+ 'x-token':localStorage.getItem('shj-token')||''};return _fetch(url,opt).then(r=>{if(r.status===401&&!String(url).includes('/api/login')
+ &&!String(url).includes('/api/register')){localStorage.removeItem('shj-token');
+ localStorage.removeItem('shj-user');
+ document.getElementById('login').style.display='flex';}return r;});};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let media=[],selId=null,pace=3;
 function sel(id){selId=id;refresh();toast("已选素材");}
