@@ -121,6 +121,14 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 .tl b{display:block;font-size:15px}.tl span{font-size:12px;color:#737d85}
 </style></head><body>
 <div class="phone">
+<div id="login" style="position:fixed;inset:0;background:#fff;z-index:50;display:none;
+ flex-direction:column;justify-content:center;padding:36px;max-width:430px;margin:0 auto">
+ <h1 style="font-size:30px;margin-bottom:8px">山海记</h1>
+ <p class="mut" style="margin-bottom:28px">讲述你的旅程</p>
+ <input id="uName" placeholder="用户名" style="background:#f5f5f5;border:0;border-radius:16px;padding:16px;margin-bottom:10px;font-size:15px">
+ <input id="uPass" type="password" placeholder="密码" style="background:#f5f5f5;border:0;border-radius:16px;padding:16px;font-size:15px">
+ <button class="btn" onclick="auth()">登录 / 注册</button>
+</div>
 <section class="view on" id="v-trip">
  <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
  <div class="bell">🔔</div><button class="new">+ 新建</button></header>
@@ -190,7 +198,9 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
   <div class="card"><div style="flex:1"><b>隐私与分享范围</b><div class="mut">仅本人</div></div><span class="mut">&gt;</span></div>
   <div class="card"><div style="flex:1"><b>本地处理</b><div class="mut">开 · 云端需确认</div></div><span class="mut">&gt;</span></div>
   <div class="card"><div style="flex:1"><b>导出记录</b><div class="mut" id="exportRec">0 条成片</div></div><span class="mut">&gt;</span></div>
-  <div class="card"><div style="flex:1"><b>设置</b></div><span class="mut">&gt;</span></div>
+  <div class="card" onclick="shareCycle()"><div style="flex:1"><b>分享范围</b><div class="mut" id="shareState">仅本人</div></div><span class="mut">&gt;</span></div>
+  <div class="card"><div style="flex:1"><b>生成内容标注</b><div class="mut">开 · 成片自动标注</div></div><span class="mut">&gt;</span></div>
+  <div class="card" onclick="logout()"><div style="flex:1"><b style="color:#d33">退出登录</b></div></div>
  </div>
 </section>
 <section class="view" id="v-ask">
@@ -243,12 +253,18 @@ async function align(){const sbd=await(await fetch('/api/align',{method:'POST',
  body:JSON.stringify({narration:document.getElementById('narration').value})})).json();
  document.getElementById('sb').innerHTML=sbd.map(s=>
   `<div class="card"><img class="thumb" src="/output/${s.mediaId}.jpg"><div><b>${s.sentence}</b></div></div>`).join('');
- document.getElementById('draftState').textContent='分镜已生成 · 未导出';toast('分镜已生成');}
+ document.getElementById('draftState').textContent='分镜已生成 · 未导出';toast('分镜已生成');
+ fetch('/api/draft',{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify({title:'麦理浩径成片',at:Date.now()})});}
 async function render(){const r=await(await fetch('/api/render',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pace})})).json();
  if(r.film){const v=document.getElementById('film');v.src=r.film+'?t='+Date.now();v.style.display='block';
   document.getElementById('exportRec').textContent='1 条成片';toast('成片已生成');}else alert(r.error||'先生成分镜');}
 function ask(q){if(!q)return;const c=document.getElementById('chat');
  c.innerHTML+=`<div class="bubble me-b">${q}</div><div class="bubble ai-b dots"><i></i><i></i><i></i></div>`;
+ fetch('/api/adjust',{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify({cmd:q})}).then(r=>r.json()).then(a=>{
+  if(a.pace){pace=a.pace;toast('节奏已调整');}
+  if(a.storyboard&&a.storyboard.length)document.getElementById('draftState').textContent='分镜已更新 · 未导出';});
  aiChat(q).then(t=>{c.lastElementChild.classList.remove('dots');
   c.lastElementChild.textContent=t||'收到，正在处理「'+q+'」…（配置密钥后生效）';})
   .catch(()=>{c.lastElementChild.textContent='请求失败，检查密钥配置';});
@@ -337,5 +353,21 @@ async function tagAll(){const c=cfg();if(!c.apiKey){toast('先在「我的」配
  refresh();toast('打标完成');}
 (function(){const c=cfg();if(c.apiKey)
  document.getElementById('keyState').textContent='已配置 · 限额 ¥'+(c.limit||50)+'/月';})();
+
+async function auth(){const name=document.getElementById('uName').value.trim();
+ const pass=document.getElementById('uPass').value;
+ const r=await fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify({name,pass})});const d=await r.json();
+ if(d.ok){localStorage.setItem('shj-user',name);
+  document.getElementById('login').style.display='none';toast('欢迎，'+name);}
+ else toast(d.error||'登录失败');}
+function logout(){localStorage.removeItem('shj-user');
+ document.getElementById('login').style.display='flex';}
+let shareIdx=0;const SHARES=['仅本人','同行者可见','公开'];
+function shareCycle(){shareIdx=(shareIdx+1)%3;
+ document.getElementById('shareState').textContent=SHARES[shareIdx];
+ toast('分享范围：'+SHARES[shareIdx]);}
+if(!localStorage.getItem('shj-user'))
+ document.getElementById('login').style.display='flex';
 refresh();
 </script></body></html>

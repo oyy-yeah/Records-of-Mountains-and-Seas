@@ -8,7 +8,16 @@ import { randomUUID } from "node:crypto";
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const UP = join(ROOT, "uploads"), OUT = join(ROOT, "output");
 await mkdir(UP, { recursive: true }); await mkdir(OUT, { recursive: true });
-let media = [], storyboard = [];
+
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+const DB = join(ROOT, "data.json");
+let db = existsSync(DB) ? JSON.parse(readFileSync(DB, "utf8"))
+  : { users: {}, media: [], storyboard: [], drafts: [] };
+let media = db.media, storyboard = db.storyboard;
+const save = () => { db.media = media; db.storyboard = storyboard;
+  writeFileSync(DB, JSON.stringify(db)); };
+const hash = (s) => createHash("sha256").update(s).digest("hex");
 const MIME = { ".html": "text/html", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".png": "image/png" };
 const run = (args) => new Promise((res) => execFile("ffmpeg", args, () => res()));
 const json = (res, o, s = 200) => { res.writeHead(s, { "content-type": "application/json" }); res.end(JSON.stringify(o)); };
@@ -68,7 +77,7 @@ createServer(async (req, res) => {
           time: Date.now(), tags: tagByName(part.name) };
         media.push(m); added.push(m); await thumb(m);
       }
-      media.sort((a, b) => a.time - b.time);
+      media.sort((a, b) => a.time - b.time); save();
       return json(res, added);
     }
     if (u.pathname === "/api/align") {
@@ -80,7 +89,7 @@ createServer(async (req, res) => {
         const pick = scored[0]?.score > 0 ? scored[0].m : media[i % Math.max(media.length, 1)];
         return { sentence: s, mediaId: pick?.id ?? null };
       });
-      return json(res, storyboard);
+      save(); return json(res, storyboard);
     }
     if (u.pathname === "/api/render") {
       if (!storyboard.length) return json(res, { error: "先生成分镜" }, 400);
@@ -131,6 +140,58 @@ createServer(async (req, res) => {
       const text = d.choices?.[0]?.message?.content || "";
       if (text) m.tags = text.split(/[、,，\s]+/).filter(Boolean).slice(0, 5);
       return json(res, m);
+    }
+
+    if (u.pathname === "/api/auth") {
+      const { name, pass } = JSON.parse(body.toString());
+      if (!name || !pass) return json(res, { error: "填用户名和密码" }, 400);
+      if (!db.users[name]) { db.users[name] = hash(pass); save();
+        return json(res, { ok: true, created: true }); }
+      return db.users[name] === hash(pass)
+        ? json(res, { ok: true }) : json(res, { error: "密码错误" }, 401);
+    }
+    if (u.pathname === "/api/highlight") {
+      const { id } = JSON.parse(body.toString());
+      const m = media.find(x => x.id === id);
+      if (!m || m.type !== "video") return json(res, { error: "仅视频" }, 400);
+      const frames = [];
+      for (let i = 0; i < 6; i++) {
+        const f = join(OUT, `${m.id}-h${i}.jpg`);
+        await run(["-y", "-ss", String(i * 2), "-i", join(UP, m.name),
+          "-frames:v", "1", "-vf", "scale=160:-1", f]);
+        try { frames.push({ t: i * 2, size: (await readFile(f)).length }); } catch {}
+      }
+      frames.sort((a, b) => b.size - a.size);
+      m.highlight = frames.slice(0, 3).map(f => f.t).sort((a, b) => a - b);
+      save(); return json(res, m);
+    }
+    if (u.pathname === "/api/timeline") {
+      const nodes = {};
+      for (const m of media) {
+        const d = new Date(m.time);
+        const key = `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, "0")}:00`;
+        (nodes[key] ||= []).push(m.id);
+      }
+      return json(res, Object.entries(nodes).map(([time, ids]) => ({ time, count: ids.length })));
+    }
+    if (u.pathname === "/api/draft") {
+      const d = JSON.parse(body.toString());
+      db.drafts = [d, ...db.drafts.filter(x => x.title !== d.title)].slice(0, 20);
+      save(); return json(res, db.drafts);
+    }
+    if (u.pathname === "/api/drafts") return json(res, db.drafts);
+    if (u.pathname === "/api/adjust") {
+      const { cmd } = JSON.parse(body.toString());
+      let pace = null;
+      if (/快/.test(cmd)) pace = 2;
+      if (/慢/.test(cmd)) pace = 5;
+      const kw = ["海湾", "山地", "营地", "夜景", "人物", "美食"].find(k => cmd.includes(k));
+      if (kw && /多|加/.test(cmd)) {
+        const extra = media.filter(m => m.tags.includes(kw))
+          .map(m => ({ sentence: kw, mediaId: m.id }));
+        storyboard = [...storyboard, ...extra]; save();
+      }
+      return json(res, { pace, storyboard });
     }
     json(res, { error: "not found" }, 404);
   } catch (e) { json(res, { error: String(e) }, 500); }
