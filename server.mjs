@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 const DB = join(ROOT, "data.json");
 let db = existsSync(DB) ? JSON.parse(readFileSync(DB, "utf8"))
-  : { users: {}, media: [], storyboard: [], drafts: [] };
+  : { users: {}, media: [], storyboard: [], drafts: [], invites: ["SHJ-2026", "SHANHAI", "WELCOME"] };
 let media = db.media, storyboard = db.storyboard;
 const save = () => { db.media = media; db.storyboard = storyboard;
   writeFileSync(DB, JSON.stringify(db)); };
@@ -142,12 +142,20 @@ createServer(async (req, res) => {
       return json(res, m);
     }
 
-    if (u.pathname === "/api/auth") {
-      const { name, pass } = JSON.parse(body.toString());
+    if (u.pathname === "/api/register") {
+      const { name, pass, invite } = JSON.parse(body.toString());
       if (!name || !pass) return json(res, { error: "填用户名和密码" }, 400);
-      if (!db.users[name]) { db.users[name] = hash(pass); save();
-        return json(res, { ok: true, created: true }); }
-      return db.users[name] === hash(pass)
+      if (db.users[name]) return json(res, { error: "用户名已存在" }, 409);
+      const i = db.invites.indexOf((invite || "").trim().toUpperCase());
+      if (i < 0) return json(res, { error: "邀请码无效" }, 403);
+      db.invites.splice(i, 1);
+      db.users[name] = hash(pass); save();
+      return json(res, { ok: true });
+    }
+    if (u.pathname === "/api/login") {
+      const { name, pass } = JSON.parse(body.toString());
+      if (!db.users[name]) return json(res, { error: "账号不存在，先注册" }, 404);
+      return db.users[name] === hash(pass || "")
         ? json(res, { ok: true }) : json(res, { error: "密码错误" }, 401);
     }
     if (u.pathname === "/api/highlight") {

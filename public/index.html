@@ -127,7 +127,9 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
  <p class="mut" style="margin-bottom:28px">讲述你的旅程</p>
  <input id="uName" placeholder="用户名" style="background:#f5f5f5;border:0;border-radius:16px;padding:16px;margin-bottom:10px;font-size:15px">
  <input id="uPass" type="password" placeholder="密码" style="background:#f5f5f5;border:0;border-radius:16px;padding:16px;font-size:15px">
- <button class="btn" onclick="auth()">登录 / 注册</button>
+ <input id="uInvite" placeholder="邀请码" style="display:none;background:#f5f5f5;border:0;border-radius:16px;padding:16px;margin-top:10px;font-size:15px">
+ <button class="btn" id="authBtn" onclick="auth()">登录</button>
+ <p class="mut" style="text-align:center;margin-top:18px;cursor:pointer" id="authSwitch" onclick="authMode()">没有账号？邀请码注册</p>
 </div>
 <section class="view on" id="v-trip">
  <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
@@ -354,13 +356,20 @@ async function tagAll(){const c=cfg();if(!c.apiKey){toast('先在「我的」配
 (function(){const c=cfg();if(c.apiKey)
  document.getElementById('keyState').textContent='已配置 · 限额 ¥'+(c.limit||50)+'/月';})();
 
+let isReg=false;
+function authMode(){isReg=!isReg;
+ document.getElementById('uInvite').style.display=isReg?'block':'none';
+ document.getElementById('authBtn').textContent=isReg?'注册':'登录';
+ document.getElementById('authSwitch').textContent=isReg?'已有账号？去登录':'没有账号？邀请码注册';}
 async function auth(){const name=document.getElementById('uName').value.trim();
  const pass=document.getElementById('uPass').value;
- const r=await fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json'},
-  body:JSON.stringify({name,pass})});const d=await r.json();
+ const invite=document.getElementById('uInvite').value;
+ const r=await fetch(isReg?'/api/register':'/api/login',{method:'POST',
+  headers:{'content-type':'application/json'},
+  body:JSON.stringify({name,pass,invite})});const d=await r.json();
  if(d.ok){localStorage.setItem('shj-user',name);
   document.getElementById('login').style.display='none';toast('欢迎，'+name);}
- else toast(d.error||'登录失败');}
+ else toast(d.error||'失败');}
 function logout(){localStorage.removeItem('shj-user');
  document.getElementById('login').style.display='flex';}
 let shareIdx=0;const SHARES=['仅本人','同行者可见','公开'];
