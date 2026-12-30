@@ -175,16 +175,24 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
  <div id="toolbox"></div>
 </section>
 <section class="view" id="v-me">
- <div class="me"><div class="avatar">欧</div><h3>欧阳</h3><p class="mut">山海记 · 记录者</p></div>
+ <div class="me">
+  <div class="avatar" id="meAvatar" onclick="document.getElementById('avatarFile').click()">欧</div>
+  <input type="file" id="avatarFile" accept="image/*" hidden onchange="setAvatar(this)">
+  <h3 id="meName">欧阳</h3><p class="mut">山海记 · 记录者</p>
+ </div>
  <div class="list">
-  <div class="card"><div style="flex:1"><b>导入记录</b><div class="mut" id="importRec">0 素材</div></div><span class="mut">&gt;</span></div>
-  <div class="card" onclick="keyForm()"><div style="flex:1"><b>我的密钥</b><div class="mut" id="keyState">待配置 · 限额 ¥50/月</div></div><span class="mut">&gt;</span></div>
+  <div class="card"><div style="flex:1"><b>导入 / 导出</b>
+   <div class="mut"><span id="importRec">0 素材</span> · <span id="exportRec">0 条成片</span></div></div>
+   <button class="chip" onclick="go('media')">导入</button></div>
+  <div class="card" onclick="keyForm()"><div style="flex:1"><b>我的密钥</b>
+   <div class="mut" id="keyState">待配置 · 限额 ¥50/月</div></div><span class="mut">&gt;</span></div>
   <div id="keyBox"></div>
-  <div class="card"><div style="flex:1"><b>隐私与分享范围</b><div class="mut">仅本人</div></div><span class="mut">&gt;</span></div>
-  <div class="card"><div style="flex:1"><b>本地处理</b><div class="mut">开 · 云端需确认</div></div><span class="mut">&gt;</span></div>
-  <div class="card"><div style="flex:1"><b>导出记录</b><div class="mut" id="exportRec">0 条成片</div></div><span class="mut">&gt;</span></div>
-  <div class="card" onclick="shareCycle()"><div style="flex:1"><b>分享范围</b><div class="mut" id="shareState">仅本人</div></div><span class="mut">&gt;</span></div>
-  <div class="card"><div style="flex:1"><b>生成内容标注</b><div class="mut">开 · 成片自动标注</div></div><span class="mut">&gt;</span></div>
+  <div class="card" onclick="shareCycle()"><div style="flex:1"><b>隐私与分享</b>
+   <div class="mut"><span id="shareState">仅本人</span> · 本地处理开 · 生成内容标注开</div></div>
+   <span class="mut">&gt;</span></div>
+  <div class="card" onclick="passForm()"><div style="flex:1"><b>修改密码</b></div>
+   <span class="mut">&gt;</span></div>
+  <div id="passBox"></div>
   <div class="card" onclick="logout()"><div style="flex:1"><b style="color:#d33">退出登录</b></div></div>
  </div>
 </section>
@@ -405,5 +413,33 @@ async function loadTrip(){const box=document.getElementById('tripBox');
   drawHero();loadTimeline();
  }catch(e){box.innerHTML='<div class="emptybox">加载失败</div>';}}
 loadTrip();loadDrafts();
+
+function setAvatar(input){const f=input.files[0];if(!f)return;
+ const r=new FileReader();r.onload=()=>{localStorage.setItem('shj-avatar',r.result);
+  paintAvatar();toast('头像已更新');};r.readAsDataURL(f);}
+function paintAvatar(){const a=localStorage.getItem('shj-avatar');
+ const name=localStorage.getItem('shj-user')||'欧阳';
+ document.getElementById('meName').textContent=name;
+ const el=document.getElementById('meAvatar');
+ if(a){el.innerHTML=`<img src="${a}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;}
+ else el.textContent=name[0];
+ document.querySelectorAll('header .avatar').forEach(h=>{
+  if(a)h.innerHTML=`<img src="${a}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+  else h.textContent=name[0];});}
+function passForm(){const box=document.getElementById('passBox');
+ if(box.innerHTML){box.innerHTML='';return;}
+ box.innerHTML=`<div class="tool">
+  <input id="oldPass" type="password" placeholder="旧密码" style="width:100%;background:#fff;border:0;border-radius:14px;padding:13px;margin-bottom:8px">
+  <input id="newPass" type="password" placeholder="新密码（6-32位）" style="width:100%;background:#fff;border:0;border-radius:14px;padding:13px">
+  <button class="btn" onclick="changePass()">确认修改</button></div>`;}
+async function changePass(){const r=await fetch('/api/password',{method:'POST',
+ headers:{'content-type':'application/json'},body:JSON.stringify({
+  name:localStorage.getItem('shj-user'),
+  oldPass:document.getElementById('oldPass').value,
+  newPass:document.getElementById('newPass').value})});
+ const d=await r.json();
+ if(d.ok){document.getElementById('passBox').innerHTML='';toast('密码已修改');}
+ else toast(d.error||'修改失败');}
+paintAvatar();
 refresh();
 </script></body></html>
