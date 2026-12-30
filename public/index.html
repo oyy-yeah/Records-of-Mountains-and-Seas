@@ -139,6 +139,9 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
  max-width:398px;
  bottom:calc(84px + env(safe-area-inset-bottom));z-index:8;background:#fff;padding-top:6px}
 #v-ask .chat{padding-bottom:150px}
+
+.bubble pre{background:#14171a;color:#e8f5ee;border-radius:12px;padding:10px;overflow-x:auto;font-size:12px}
+.bubble code{background:rgba(20,23,26,.08);border-radius:6px;padding:1px 5px;font-size:12px}
 </style></head><body>
 <div class="phone">
 <div id="login" style="position:fixed;inset:0;background:#fff;z-index:50;display:none;
@@ -292,7 +295,7 @@ function ask(q){if(!q)return;const c=document.getElementById('chat');
   if(a.pace){pace=a.pace;toast('节奏已调整');}
   if(a.storyboard&&a.storyboard.length)document.getElementById('draftState').textContent='分镜已更新 · 未导出';});
  aiChat(q).then(t=>{c.lastElementChild.classList.remove('dots');
-  c.lastElementChild.textContent=t||'收到，正在处理「'+q+'」…（配置密钥后生效）';})
+  c.lastElementChild.innerHTML=md(t||'收到，正在处理…');})
   .catch(()=>{c.lastElementChild.textContent='请求失败，检查密钥配置';});
  document.getElementById('q').value='';}
 
@@ -474,5 +477,16 @@ paintAvatar();
 function toggleNar(){const b=document.getElementById('narBox');
  b.style.display=b.style.display==='none'?'block':'none';}
 paintAvatar();
+
+function md(src){let h=esc(src);
+ h=h.replace(/```([\s\S]*?)```/g,(m,c)=>'<pre>'+c+'</pre>');
+ h=h.replace(/`([^`]+)`/g,'<code>$1</code>');
+ h=h.replace(/^#{1,3}\s+(.+)$/gm,'<b>$1</b>');
+ h=h.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+ h=h.replace(/\*([^*]+)\*/g,'<i>$1</i>');
+ h=h.replace(/^\s*[-*]\s+(.+)$/gm,'• $1');
+ h=h.replace(/^\s*\d+\.\s+(.+)$/gm,'• $1');
+ h=h.replace(/\n/g,'<br>');
+ return h;}
 refresh();
 </script></body></html>
