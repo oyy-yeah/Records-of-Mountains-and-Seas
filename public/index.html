@@ -91,6 +91,13 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 .plan .img,.route .img,.big .img{background-size:180% 180%;animation:drift 9s ease-in-out infinite alternate}
 @keyframes drift{from{background-position:0% 40%}to{background-position:100% 60%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.tool{background:#f7f7f7;border-radius:24px;padding:18px;margin-bottom:16px;animation:rise .45s cubic-bezier(.22,1,.36,1) both}
+.tool canvas,.tool img.preview{width:100%;border-radius:16px;display:block}
+.presets{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.presets button{background:#fff;border:0;border-radius:16px;padding:8px 14px;font-size:12px;cursor:pointer;transition:transform .15s}
+.presets button:active{transform:scale(.94)}
+.presets button.on{background:#14171a;color:#fff}
 </style></head><body>
 <div class="phone">
 <section class="view on" id="v-trip">
@@ -132,12 +139,13 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
  <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
  <div class="bell">🔔</div><button class="new">+ 新建</button></header>
  <h2 style="font-size:22px">创作</h2>
- <div class="big mint"><div class="img" style="background:linear-gradient(120deg,#a8d2e6,#8cbf8c)"></div>
+ <div class="big mint" onclick="tool('poster')"><div class="img" style="background:linear-gradient(120deg,#a8d2e6,#8cbf8c)"></div>
   <h3>打卡图</h3></div>
- <div class="big soft"><div class="img" style="background:linear-gradient(120deg,#f2d5a0,#e8a8a8)"></div>
+ <div class="big soft" onclick="tool('edit')"><div class="img" style="background:linear-gradient(120deg,#f2d5a0,#e8a8a8)"></div>
   <h3>修图</h3></div>
- <div class="big mint"><div class="img" style="background:linear-gradient(120deg,#7db3e8,#4a7fc1)"></div>
+ <div class="big mint" onclick="tool('map')"><div class="img" style="background:linear-gradient(120deg,#7db3e8,#4a7fc1)"></div>
   <h3>3D 旅行图</h3></div>
+ <div id="toolbox"></div>
 </section>
 <section class="view" id="v-me">
  <div class="me"><div class="avatar">欧</div><h3>欧阳</h3><p class="mut">山海记 · 记录者</p></div>
@@ -207,5 +215,37 @@ function ask(q){if(!q)return;const c=document.getElementById('chat');
  setTimeout(()=>{c.lastElementChild.classList.remove('dots');
   c.lastElementChild.textContent='收到，正在处理「'+q+'」…（AI 接入后生效）';},1100);
  document.getElementById('q').value='';}
+
+let curTool='';
+function tool(name){const box=document.getElementById('toolbox');
+ if(curTool===name){box.innerHTML='';curTool='';return;} curTool=name;
+ if(name==='poster'){box.innerHTML=`<div class="tool"><canvas id="poster" width="780" height="1040"></canvas>
+  <div class="presets"><button onclick="drawPoster('麦理浩径 · 咸田湾')">咸田湾</button>
+  <button onclick="drawPoster('破边洲')">破边洲</button>
+  <button onclick="drawPoster('浪茄湾')">浪茄湾</button></div>
+  <button class="btn" onclick="savePoster()">保存打卡图</button></div>`;drawPoster('麦理浩径 · 咸田湾');}
+ if(name==='edit'){const m=media[0];
+  box.innerHTML=`<div class="tool">${m?`<img class="preview" id="editImg" src="/uploads/${m.name}">`:'<p class="mut">先在素材页导入照片</p>'}
+  <div class="presets">${['原图','清透','胶片','暖阳','黑白'].map((n,i)=>
+   `<button onclick="preset(${i},this)" class="${i?'':'on'}">${n}</button>`).join('')}</div></div>`;}
+ if(name==='map'){box.innerHTML=`<div class="tool"><p class="mut">3D 动态旅行图制作中…</p></div>`;}
+ box.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function drawPoster(place){const c=document.getElementById('poster');if(!c)return;
+ const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,1040);
+ g.addColorStop(0,'#7db3e8');g.addColorStop(.55,'#a8d2e6');g.addColorStop(1,'#5d8f5a');
+ const m=media[0];
+ const finish=()=>{x.fillStyle='rgba(255,255,255,.92)';
+  x.beginPath();x.roundRect(40,820,700,170,28);x.fill();
+  x.fillStyle='#14171a';x.font='bold 44px sans-serif';x.fillText(place,72,895);
+  x.fillStyle='#737d85';x.font='28px sans-serif';
+  x.fillText(new Date().toLocaleDateString('zh-CN')+' · 山海记',72,945);};
+ if(m){const img=new Image();img.onload=()=>{x.drawImage(img,0,0,780,1040);finish();};
+  img.src='/uploads/'+m.name;}else{x.fillStyle=g;x.fillRect(0,0,780,1040);finish();}}
+function savePoster(){const a=document.createElement('a');
+ a.download='山海记打卡图.png';a.href=document.getElementById('poster').toDataURL();a.click();toast('打卡图已保存');}
+const FILTERS=['none','saturate(1.25) contrast(1.08) brightness(1.05)',
+ 'sepia(.35) contrast(1.05) saturate(.9)','sepia(.25) saturate(1.3) brightness(1.06)','grayscale(1) contrast(1.1)'];
+function preset(i,btn){const img=document.getElementById('editImg');if(img)img.style.filter=FILTERS[i];
+ btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');}
 refresh();
 </script></body></html>
