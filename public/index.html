@@ -104,24 +104,46 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 #v-ask .chips{margin:8px 0}
 .grid .g.sel{outline:3px solid #14171a;outline-offset:-3px}
 .empty{color:#9aa3ab;font-size:13px;padding:28px 0;text-align:center}
+
+.hero{position:relative;border-radius:28px;overflow:hidden;background:#dff0ea}
+.hero canvas{width:100%;display:block}
+.hero-t{position:absolute;left:20px;top:18px;display:flex;flex-direction:column;gap:2px}
+.hero-t b{font-size:22px}.hero-t span{font-size:12px;color:#4a5a54}
+.hero-btn{position:absolute;right:16px;bottom:16px;background:#14171a;color:#fff;border:0;
+ border-radius:20px;padding:10px 16px;font-size:13px;font-weight:700;cursor:pointer;transition:transform .15s}
+.hero-btn:active{transform:scale(.95)}
+.timeline{position:relative;margin:4px 0 8px 8px;padding-left:22px}
+.timeline:before{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:2px;
+ background:repeating-linear-gradient(#0d8a6a 0 5px,transparent 5px 10px)}
+.tl{display:flex;gap:14px;align-items:flex-start;padding:9px 0;position:relative}
+.tl i{position:absolute;left:-22px;top:13px;width:12px;height:12px;border-radius:50%;
+ background:#fff;border:3px solid #0d8a6a;flex:none}
+.tl b{display:block;font-size:15px}.tl span{font-size:12px;color:#737d85}
 </style></head><body>
 <div class="phone">
 <section class="view on" id="v-trip">
  <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
  <div class="bell">🔔</div><button class="new">+ 新建</button></header>
- <div class="row"><h2>推荐附近路线</h2><span class="mut">全部</span></div>
+ <div class="hero">
+  <canvas id="heroMap" width="780" height="520"></canvas>
+  <div class="hero-t"><b>麦理浩径</b><span>2天1夜 · 6个地点</span></div>
+  <button class="hero-btn" onclick="go('create');tool('map')">3D 旅行图</button>
+ </div>
+ <div class="row"><h2>旅程时间线</h2><span class="mut"><span id="planCount">0</span> 素材</span></div>
+ <div class="timeline">
+  <div class="tl"><i></i><div><b>东坝</b><span>破边洲 · Day 1 上午</span></div></div>
+  <div class="tl"><i></i><div><b>浪茄湾</b><span>海湾 · Day 1 中午</span></div></div>
+  <div class="tl"><i></i><div><b>西湾</b><span>垭口全景 · Day 1 下午</span></div></div>
+  <div class="tl"><i></i><div><b>咸田湾</b><span>扎营 · Day 1 傍晚</span></div></div>
+  <div class="tl"><i></i><div><b>赤径</b><span>渡轮返程 · Day 2</span></div></div>
+ </div>
+ <div class="row"><h2>附近路线</h2><span class="mut">全部</span></div>
  <div class="routes">
   <div class="route"><div class="img" style="background:linear-gradient(150deg,#8cbf8c,#5d8f5a)"></div>
    <div class="t"><b>麦理浩径精华段</b><div class="mut">西贡 · 2天1夜</div></div></div>
   <div class="route"><div class="img" style="background:linear-gradient(150deg,#a8d2e6,#6fa8c9)"></div>
    <div class="t"><b>破边洲环线</b><div class="mut">万宜水库 · 半日</div></div></div>
  </div>
- <div class="row"><h2>我的计划</h2><span class="mut">全部</span></div>
- <div class="plan"><div class="img"></div><div class="t">
-  <h3>麦理浩径2天1夜徒步</h3>
-  <div class="mut">2天1夜<br>6个地点 · <span id="planCount">0</span> 素材</div>
-  <p style="margin-top:12px"><a href="#" onclick="go('media');return false">去看看 &gt;</a></p>
- </div></div>
 </section>
 <section class="view" id="v-media">
  <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
@@ -267,5 +289,21 @@ function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecogniti
  const r=new SR();r.lang='zh-CN';toast('正在聆听…');
  r.onresult=e=>{document.getElementById('narration').value+=e.results[0][0].transcript;};
  r.onerror=()=>toast('语音识别失败');r.start();}
+
+(function(){const c=document.getElementById('heroMap');if(!c)return;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,520);g.addColorStop(0,'#eaf4ee');g.addColorStop(.6,'#dff0ea');g.addColorStop(1,'#bfe0ea');
+ x.fillStyle=g;x.fillRect(0,0,780,520);
+ x.fillStyle='#cfe6d8';x.beginPath();x.moveTo(0,0);x.lineTo(780,0);x.lineTo(780,190);
+ x.bezierCurveTo(560,300,380,210,180,320);x.bezierCurveTo(80,375,0,360,0,340);x.closePath();x.fill();
+ const pts=[[90,430],[230,360],[360,385],[500,280],[620,200],[700,110]];
+ x.strokeStyle='#0d8a6a';x.lineWidth=5;x.setLineDash([12,10]);x.lineCap='round';
+ x.beginPath();x.moveTo(pts[0][0],pts[0][1]);
+ for(let i=1;i<pts.length;i++){const [px,py]=pts[i-1],[cx,cy]=pts[i];
+  x.quadraticCurveTo(px,py,(px+cx)/2,(py+cy)/2);}
+ x.lineTo(700,110);x.stroke();x.setLineDash([]);
+ pts.forEach(([px,py],i)=>{x.beginPath();x.arc(px,py,15,0,7);x.fillStyle='#fff';x.fill();
+  x.lineWidth=5;x.strokeStyle='#0d8a6a';x.stroke();
+  x.fillStyle='#0d8a6a';x.font='bold 17px sans-serif';x.textAlign='center';
+  x.fillText(String(i+1),px,py+6);});})();
 refresh();
 </script></body></html>
