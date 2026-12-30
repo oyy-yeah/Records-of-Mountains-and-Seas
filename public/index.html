@@ -249,7 +249,7 @@ async function align(){const sbd=await(await fetch('/api/align',{method:'POST',
   `<div class="card"><img class="thumb" src="/output/${s.mediaId}.jpg"><div><b>${s.sentence}</b></div></div>`).join('');
  document.getElementById('draftState').textContent='分镜已生成 · 未导出';toast('分镜已生成');
  fetch('/api/draft',{method:'POST',headers:{'content-type':'application/json'},
-  body:JSON.stringify({title:'麦理浩径成片',at:Date.now()})});}
+  body:JSON.stringify({title:'我的成片',at:Date.now()})});}
 async function render(){const r=await(await fetch('/api/render',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pace})})).json();
  if(r.film){const v=document.getElementById('film');v.src=r.film+'?t='+Date.now();v.style.display='block';
   document.getElementById('exportRec').textContent='1 条成片';toast('成片已生成');}else alert(r.error||'先生成分镜');}
