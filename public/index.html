@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>山海记</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{background:#f4f4f4;color:#14171a}
+.phone{max-width:430px;margin:0 auto;background:#fff;min-height:100dvh;position:relative;padding-bottom:110px}
+.view{display:none;padding:20px}.view.on{display:block}
+header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.avatar{width:40px;height:40px;border-radius:50%;background:#a8d2e6;display:grid;place-items:center;color:#fff;font-weight:700;cursor:pointer}
+.sp{flex:1}.bell{width:36px;height:36px;border-radius:50%;background:#f5f5f5;display:grid;place-items:center}
+.new{background:#f5f5f5;border:0;border-radius:18px;padding:9px 14px;font-weight:600;cursor:pointer}
+h2{font-size:19px;margin:18px 0 12px}.row{display:flex;justify-content:space-between;align-items:center}
+.mut{color:#737d85;font-size:12px}
+.routes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.route{background:#f7f7f7;border-radius:24px;overflow:hidden}
+.route .img{height:88px}.route .t{padding:10px 14px}
+.plan{background:#def5ee;border-radius:28px;overflow:hidden}
+.plan .img{height:168px;background:linear-gradient(160deg,#7db3e8,#4a7fc1 55%,#5d8f5a)}
+.plan .t{padding:20px}.plan h3{font-size:20px;margin-bottom:10px}
+.plan a{color:#1a9ef0;text-decoration:none;font-size:13px;font-weight:600}
+.card{background:#f7f7f7;border-radius:18px;padding:14px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:center}
+.thumb{width:56px;height:42px;border-radius:10px;background:#a8d2e6;flex:none;object-fit:cover}
+.import{background:#def5ee;border-radius:20px;padding:16px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid .g{height:104px;border-radius:16px;background:linear-gradient(150deg,#a8d2e6,#8cbf8c);position:relative;overflow:hidden}
+.grid img{width:100%;height:100%;object-fit:cover}
+.grid span{position:absolute;left:8px;bottom:6px;color:#fff;font-size:11px;font-weight:700;text-shadow:0 1px 3px #0008}
+.big{border-radius:28px;padding:20px;margin-bottom:16px;cursor:pointer}
+.big .img{height:64px;border-radius:16px;margin-bottom:14px}
+.big h3{font-size:19px;margin-bottom:6px}
+.mint{background:#def5ee}.soft{background:#f7f7f7}
+.me{text-align:center;padding-top:16px}
+.me .avatar{width:100px;height:100px;font-size:28px;margin:0 auto 14px}
+.me h3{font-size:20px;margin-bottom:4px}
+.list{margin-top:22px;text-align:left}
+nav{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:min(398px,calc(100% - 32px));display:flex;gap:12px;z-index:9}
+.ask{background:#14171a;color:#fff;border:0;border-radius:29px;padding:0 26px;height:58px;font-size:15px;font-weight:700;cursor:pointer}
+.tabs{flex:1;background:#f5f5f5;border-radius:29px;height:58px;display:flex}
+.tabs button{flex:1;background:none;border:0;font-size:15px;color:#9aa3ab;cursor:pointer}
+.tabs button.on{color:#14171a;font-weight:700}
+.chat{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.bubble{max-width:78%;padding:12px 16px;border-radius:18px;font-size:14px;line-height:1.5}
+.me-b{align-self:flex-end;background:#14171a;color:#fff}
+.ai-b{align-self:flex-start;background:#f5f5f5}
+.chips{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}
+.chip{background:#f5f5f5;border:0;border-radius:18px;padding:9px 14px;font-size:12px;cursor:pointer}
+.inputrow{display:flex;gap:10px}
+.inputrow input{flex:1;background:#f5f5f5;border:0;border-radius:26px;padding:16px;font-size:14px}
+.send{width:52px;height:52px;border-radius:50%;background:#14171a;color:#fff;border:0;font-size:17px;cursor:pointer}
+textarea{width:100%;height:84px;border:0;background:#f5f5f5;border-radius:16px;padding:14px;font-size:14px;resize:none}
+.btn{width:100%;background:#14171a;color:#fff;border:0;border-radius:26px;padding:16px;font-size:15px;font-weight:700;margin-top:12px;cursor:pointer}
+video{width:100%;border-radius:16px;margin-top:12px;display:none}
+</style></head><body>
+<div class="phone">
+<section class="view on" id="v-trip">
+ <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
+ <div class="bell">🔔</div><button class="new">+ 新建</button></header>
+ <div class="row"><h2>推荐附近路线</h2><span class="mut">全部</span></div>
+ <div class="routes">
+  <div class="route"><div class="img" style="background:linear-gradient(150deg,#8cbf8c,#5d8f5a)"></div>
+   <div class="t"><b>麦理浩径精华段</b><div class="mut">西贡 · 2天1夜</div></div></div>
+  <div class="route"><div class="img" style="background:linear-gradient(150deg,#a8d2e6,#6fa8c9)"></div>
+   <div class="t"><b>破边洲环线</b><div class="mut">万宜水库 · 半日</div></div></div>
+ </div>
+ <div class="row"><h2>我的计划</h2><span class="mut">全部</span></div>
+ <div class="plan"><div class="img"></div><div class="t">
+  <h3>麦理浩径2天1夜徒步</h3>
+  <div class="mut">2天1夜<br>6个地点 · <span id="planCount">0</span> 素材</div>
+  <p style="margin-top:12px"><a href="#" onclick="go('media');return false">去看看 &gt;</a></p>
+ </div></div>
+</section>
+<section class="view" id="v-media">
+ <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
+ <div class="bell">🔔</div><button class="new">+ 新建</button></header>
+ <h2 style="font-size:22px">素材</h2><p class="mut">从相册导入 · 本地处理</p>
+ <div class="import" onclick="document.getElementById('files').click()">
+  <b>+ 导入照片 / 视频</b><div class="mut">AI 自动打标 · 不出设备</div></div>
+ <input type="file" id="files" multiple accept="image/*,video/*" hidden onchange="upload()">
+ <h2>草稿</h2>
+ <div class="card"><div class="thumb"></div><div><b>麦理浩径成片</b><div class="mut" id="draftState">分镜未生成</div></div></div>
+ <div class="card"><div class="thumb"></div><div><b>破边洲打卡图</b><div class="mut">编辑中</div></div></div>
+ <h2>全部素材</h2><div class="grid" id="grid"></div>
+ <h2>讲述这段旅程</h2>
+ <textarea id="narration" placeholder="例：翻过垭口，海一下子出现在眼前。晚上在咸田湾扎营。"></textarea>
+ <button class="btn" onclick="align()">生成分镜</button>
+ <div id="sb"></div>
+ <button class="btn" onclick="render()">剪辑成片</button>
+ <video id="film" controls></video>
+</section>
+<section class="view" id="v-create">
+ <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
+ <div class="bell">🔔</div><button class="new">+ 新建</button></header>
+ <h2 style="font-size:22px">创作</h2>
+ <div class="big mint"><div class="img" style="background:linear-gradient(120deg,#a8d2e6,#8cbf8c)"></div>
+  <h3>打卡图</h3><p class="mut">地点贴纸 · 轨迹水印 · 一键出图</p></div>
+ <div class="big soft"><div class="img" style="background:linear-gradient(120deg,#f2d5a0,#e8a8a8)"></div>
+  <h3>修图</h3><p class="mut">AI 消除路人 · 天空增强 · 批量调色</p></div>
+ <div class="big mint"><div class="img" style="background:linear-gradient(120deg,#7db3e8,#4a7fc1)"></div>
+  <h3>3D 旅行图</h3><p class="mut">飞机火车轨迹动画 · 地点依次点亮</p></div>
+</section>
+<section class="view" id="v-me">
+ <div class="me"><div class="avatar">欧</div><h3>欧阳</h3><p class="mut">山海记 · 记录者</p></div>
+ <div class="list">
+  <div class="card"><div style="flex:1"><b>导入记录</b><div class="mut" id="importRec">0 素材</div></div><span class="mut">&gt;</span></div>
+  <div class="card"><div style="flex:1"><b>我的密钥</b><div class="mut">待配置 · 限额 ¥50/月</div></div><span class="mut">&gt;</span></div>
+  <div class="card"><div style="flex:1"><b>隐私与分享范围</b><div class="mut">仅本人</div></div><span class="mut">&gt;</span></div>
+  <div class="card"><div style="flex:1"><b>本地处理</b><div class="mut">开 · 云端需确认</div></div><span class="mut">&gt;</span></div>
+  <div class="card"><div style="flex:1"><b>导出记录</b><div class="mut" id="exportRec">0 条成片</div></div><span class="mut">&gt;</span></div>
+  <div class="card"><div style="flex:1"><b>设置</b></div><span class="mut">&gt;</span></div>
+ </div>
+</section>
+<section class="view" id="v-ask">
+ <h2 style="font-size:20px">问 AI</h2><p class="mut">剪辑调整 · 旅行助手</p>
+ <div class="chat" id="chat">
+  <div class="bubble me-b">成片节奏快一点，多放海湾</div>
+  <div class="bubble ai-b">好，已压缩赶路段，海湾片段延长至 8 秒。</div>
+ </div>
+ <div class="chips">
+  <button class="chip" onclick="ask('节奏快一点')">节奏快一点</button>
+  <button class="chip" onclick="ask('生成打卡图')">生成打卡图</button>
+  <button class="chip" onclick="ask('附近有什么路线')">附近路线</button>
+ </div>
+ <div class="inputrow"><input id="q" placeholder="问点什么…"
+  onkeydown="if(event.key==='Enter')ask(this.value)">
+  <button class="send" onclick="ask(document.getElementById('q').value)">↑</button></div>
+</section>
+<nav>
+ <button class="ask" onclick="go('ask')">问 AI</button>
+ <div class="tabs">
+  <button id="t-trip" class="on" onclick="go('trip')">旅程</button>
+  <button id="t-media" onclick="go('media')">素材</button>
+  <button id="t-create" onclick="go('create')">创作</button>
+ </div>
+</nav>
+</div>
+<script>
+let media=[];
+function go(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));
+ document.getElementById('v-'+v).classList.add('on');
+ document.querySelectorAll('.tabs button').forEach(e=>e.classList.remove('on'));
+ const t=document.getElementById('t-'+v);if(t)t.classList.add('on');window.scrollTo(0,0);}
+async function refresh(){try{media=await(await fetch('/api/media')).json();}catch(e){media=[];}
+ document.getElementById('grid').innerHTML=media.map(m=>
+  `<div class="g"><img src="/output/${m.id}.jpg"><span>${m.tags.join(' · ')}</span></div>`).join('');
+ document.getElementById('planCount').textContent=media.length;
+ document.getElementById('importRec').textContent=media.length+' 素材';}
+async function upload(){const fd=new FormData();
+ for(const f of document.getElementById('files').files)fd.append('files',f);
+ await fetch('/api/upload',{method:'POST',body:fd});refresh();}
+async function align(){const sbd=await(await fetch('/api/align',{method:'POST',
+ headers:{'content-type':'application/json'},
+ body:JSON.stringify({narration:document.getElementById('narration').value})})).json();
+ document.getElementById('sb').innerHTML=sbd.map(s=>
+  `<div class="card"><img class="thumb" src="/output/${s.mediaId}.jpg"><div><b>${s.sentence}</b></div></div>`).join('');
+ document.getElementById('draftState').textContent='分镜已生成 · 未导出';}
+async function render(){const r=await(await fetch('/api/render',{method:'POST'})).json();
+ if(r.film){const v=document.getElementById('film');v.src=r.film+'?t='+Date.now();v.style.display='block';
+  document.getElementById('exportRec').textContent='1 条成片';}else alert(r.error||'先生成分镜');}
+function ask(q){if(!q)return;const c=document.getElementById('chat');
+ c.innerHTML+=`<div class="bubble me-b">${q}</div><div class="bubble ai-b">收到，正在处理「${q}」…（AI 接入后生效）</div>`;
+ document.getElementById('q').value='';}
+refresh();
+</script></body></html>
