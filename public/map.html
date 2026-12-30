@@ -372,6 +372,7 @@ fetch((location.pathname.startsWith('/shanhaiji')?'/shanhaiji':'')+'/api/config'
  {headers:{'x-token':localStorage.getItem('shj-token')||''}})
  .then(r=>r.json()).then(cfg=>{
   if(!cfg.amapKey)return;
+  if(cfg.amapSecret)window._AMapSecurityConfig={securityJsCode:cfg.amapSecret};
   const sc=document.createElement('script');
   sc.src='https://webapi.amap.com/maps?v=2.0&key='+cfg.amapKey;
   sc.onload=()=>{

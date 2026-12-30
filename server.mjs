@@ -253,7 +253,7 @@ createServer(async (req, res) => {
       return json(res, { ok: true });
     }
     if (u.pathname === "/api/config")
-      return json(res, { amapKey: process.env.SHJ_AMAP_KEY || "" });
+      return json(res, { amapKey: process.env.SHJ_AMAP_KEY || "", amapSecret: process.env.SHJ_AMAP_SECRET || "" });
     json(res, { error: "not found" }, 404);
   } catch (e) { json(res, { error: String(e) }, 500); }
 }).listen(3210, () => console.log("山海记 http://localhost:3210"));
