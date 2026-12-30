@@ -384,5 +384,14 @@ function shareCycle(){shareIdx=(shareIdx+1)%3;
  toast('分享范围：'+SHARES[shareIdx]);}
 if(!localStorage.getItem('shj-user'))
  document.getElementById('login').style.display='flex';
+
+async function loadTimeline(){try{const n=await(await fetch('/api/timeline')).json();
+ if(n.length)document.querySelector('.timeline').innerHTML=n.map(x=>
+  `<div class="tl"><i></i><div><b>${x.time}</b><span>${x.count} 个素材</span></div></div>`).join('');
+}catch(e){}}
+async function loadDrafts(){try{const d=await(await fetch('/api/drafts')).json();
+ if(d.length)document.getElementById('draftState').textContent=
+  d[0].title+' · '+new Date(d[0].at).toLocaleString();}catch(e){}}
+loadTimeline();loadDrafts();
 refresh();
 </script></body></html>
