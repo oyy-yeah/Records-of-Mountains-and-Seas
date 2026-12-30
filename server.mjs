@@ -55,6 +55,10 @@ function parseMultipart(buf, boundary) {
 
 createServer(async (req, res) => {
   const u = new URL(req.url, "http://localhost");
+  if (u.pathname.startsWith("/api/")
+    && !["/api/login", "/api/register"].includes(u.pathname)
+    && !tokens.has(req.headers["x-token"] || ""))
+    return json(res, { error: "未登录" }, 401);
   try {
     if (u.pathname === "/" || u.pathname === "/map.html") {
       res.writeHead(200, { "content-type": "text/html" });
