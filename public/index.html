@@ -52,6 +52,45 @@ nav{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:min(398
 textarea{width:100%;height:84px;border:0;background:#f5f5f5;border-radius:16px;padding:14px;font-size:14px;resize:none}
 .btn{width:100%;background:#14171a;color:#fff;border:0;border-radius:26px;padding:16px;font-size:15px;font-weight:700;margin-top:12px;cursor:pointer}
 video{width:100%;border-radius:16px;margin-top:12px;display:none}
+
+/* TOMO 风格：紧凑极简 · 无解释文本 · 中性动效 */
+::-webkit-scrollbar{display:none}*{scrollbar-width:none;-webkit-tap-highlight-color:transparent}
+.view{padding:16px 20px}
+.view.on{animation:viewIn .38s cubic-bezier(.22,1,.36,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.view.on>*{animation:rise .5s cubic-bezier(.22,1,.36,1) both}
+.view.on>*:nth-child(2){animation-delay:.04s}.view.on>*:nth-child(3){animation-delay:.08s}
+.view.on>*:nth-child(4){animation-delay:.12s}.view.on>*:nth-child(5){animation-delay:.16s}
+.view.on>*:nth-child(6){animation-delay:.2s}.view.on>*:nth-child(7){animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.route,.plan,.card,.big,.import,.chip,.new,.bell,.avatar{transition:transform .18s cubic-bezier(.22,1,.36,1),box-shadow .25s}
+.route:active,.plan:active,.card:active,.big:active,.import:active,.chip:active,.new:active{transform:scale(.97)}
+.avatar:active{transform:scale(.92)}
+.route:hover,.big:hover,.plan:hover{box-shadow:0 12px 32px rgba(20,23,26,.10)}
+nav{filter:drop-shadow(0 10px 28px rgba(20,23,26,.14))}
+.tabs{position:relative;background:rgba(245,245,245,.82);backdrop-filter:blur(14px)}
+.tabs .pill{position:absolute;top:5px;left:5px;height:48px;width:calc((100% - 10px)/3);
+ background:#fff;border-radius:24px;box-shadow:0 2px 10px rgba(20,23,26,.08);
+ transition:transform .38s cubic-bezier(.22,1,.36,1)}
+.tabs button{position:relative;z-index:1;transition:color .25s}
+.ask{transition:transform .18s}.ask:active{transform:scale(.95)}
+.grid .g{animation:pop .45s cubic-bezier(.22,1,.36,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.bubble{animation:bubbleIn .35s cubic-bezier(.22,1,.36,1) both}
+@keyframes bubbleIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+.dots i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#9aa3ab;margin-right:4px;animation:blink 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.btn{transition:transform .18s,opacity .2s}.btn:active{transform:scale(.98)}
+.btn.loading{opacity:.55;pointer-events:none}
+input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.5px #d8dde1}
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);background:#14171a;color:#fff;
+ padding:11px 20px;border-radius:22px;font-size:13px;opacity:0;pointer-events:none;z-index:20;
+ transition:all .38s cubic-bezier(.22,1,.36,1)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.plan .img,.route .img,.big .img{background-size:180% 180%;animation:drift 9s ease-in-out infinite alternate}
+@keyframes drift{from{background-position:0% 40%}to{background-position:100% 60%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="phone">
 <section class="view on" id="v-trip">
@@ -74,9 +113,9 @@ video{width:100%;border-radius:16px;margin-top:12px;display:none}
 <section class="view" id="v-media">
  <header><div class="avatar" onclick="go('me')">欧</div><div class="sp"></div>
  <div class="bell">🔔</div><button class="new">+ 新建</button></header>
- <h2 style="font-size:22px">素材</h2><p class="mut">从相册导入 · 本地处理</p>
+ <h2 style="font-size:22px">素材</h2>
  <div class="import" onclick="document.getElementById('files').click()">
-  <b>+ 导入照片 / 视频</b><div class="mut">AI 自动打标 · 不出设备</div></div>
+  <b>+ 导入照片 / 视频</b></div>
  <input type="file" id="files" multiple accept="image/*,video/*" hidden onchange="upload()">
  <h2>草稿</h2>
  <div class="card"><div class="thumb"></div><div><b>麦理浩径成片</b><div class="mut" id="draftState">分镜未生成</div></div></div>
@@ -94,11 +133,11 @@ video{width:100%;border-radius:16px;margin-top:12px;display:none}
  <div class="bell">🔔</div><button class="new">+ 新建</button></header>
  <h2 style="font-size:22px">创作</h2>
  <div class="big mint"><div class="img" style="background:linear-gradient(120deg,#a8d2e6,#8cbf8c)"></div>
-  <h3>打卡图</h3><p class="mut">地点贴纸 · 轨迹水印 · 一键出图</p></div>
+  <h3>打卡图</h3></div>
  <div class="big soft"><div class="img" style="background:linear-gradient(120deg,#f2d5a0,#e8a8a8)"></div>
-  <h3>修图</h3><p class="mut">AI 消除路人 · 天空增强 · 批量调色</p></div>
+  <h3>修图</h3></div>
  <div class="big mint"><div class="img" style="background:linear-gradient(120deg,#7db3e8,#4a7fc1)"></div>
-  <h3>3D 旅行图</h3><p class="mut">飞机火车轨迹动画 · 地点依次点亮</p></div>
+  <h3>3D 旅行图</h3></div>
 </section>
 <section class="view" id="v-me">
  <div class="me"><div class="avatar">欧</div><h3>欧阳</h3><p class="mut">山海记 · 记录者</p></div>
@@ -112,7 +151,7 @@ video{width:100%;border-radius:16px;margin-top:12px;display:none}
  </div>
 </section>
 <section class="view" id="v-ask">
- <h2 style="font-size:20px">问 AI</h2><p class="mut">剪辑调整 · 旅行助手</p>
+ <h2 style="font-size:20px">问 AI</h2>
  <div class="chat" id="chat">
   <div class="bubble me-b">成片节奏快一点，多放海湾</div>
   <div class="bubble ai-b">好，已压缩赶路段，海湾片段延长至 8 秒。</div>
@@ -128,19 +167,24 @@ video{width:100%;border-radius:16px;margin-top:12px;display:none}
 </section>
 <nav>
  <button class="ask" onclick="go('ask')">问 AI</button>
- <div class="tabs">
+ <div class="tabs"><div class="pill" id="pill"></div>
   <button id="t-trip" class="on" onclick="go('trip')">旅程</button>
   <button id="t-media" onclick="go('media')">素材</button>
   <button id="t-create" onclick="go('create')">创作</button>
  </div>
 </nav>
-</div>
+</div><div id="toast"></div>
 <script>
 let media=[];
 function go(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));
  document.getElementById('v-'+v).classList.add('on');
  document.querySelectorAll('.tabs button').forEach(e=>e.classList.remove('on'));
- const t=document.getElementById('t-'+v);if(t)t.classList.add('on');window.scrollTo(0,0);}
+ const t=document.getElementById('t-'+v);if(t){t.classList.add('on');
+  const idx=['trip','media','create'].indexOf(v);
+  document.getElementById('pill').style.transform=`translateX(${idx*100}%)`;}
+ window.scrollTo(0,0);}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;
+ t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
 async function refresh(){try{media=await(await fetch('/api/media')).json();}catch(e){media=[];}
  document.getElementById('grid').innerHTML=media.map(m=>
   `<div class="g"><img src="/output/${m.id}.jpg"><span>${m.tags.join(' · ')}</span></div>`).join('');
@@ -148,18 +192,20 @@ async function refresh(){try{media=await(await fetch('/api/media')).json();}catc
  document.getElementById('importRec').textContent=media.length+' 素材';}
 async function upload(){const fd=new FormData();
  for(const f of document.getElementById('files').files)fd.append('files',f);
- await fetch('/api/upload',{method:'POST',body:fd});refresh();}
+ await fetch('/api/upload',{method:'POST',body:fd});refresh();toast('素材已导入');}
 async function align(){const sbd=await(await fetch('/api/align',{method:'POST',
  headers:{'content-type':'application/json'},
  body:JSON.stringify({narration:document.getElementById('narration').value})})).json();
  document.getElementById('sb').innerHTML=sbd.map(s=>
   `<div class="card"><img class="thumb" src="/output/${s.mediaId}.jpg"><div><b>${s.sentence}</b></div></div>`).join('');
- document.getElementById('draftState').textContent='分镜已生成 · 未导出';}
+ document.getElementById('draftState').textContent='分镜已生成 · 未导出';toast('分镜已生成');}
 async function render(){const r=await(await fetch('/api/render',{method:'POST'})).json();
  if(r.film){const v=document.getElementById('film');v.src=r.film+'?t='+Date.now();v.style.display='block';
-  document.getElementById('exportRec').textContent='1 条成片';}else alert(r.error||'先生成分镜');}
+  document.getElementById('exportRec').textContent='1 条成片';toast('成片已生成');}else alert(r.error||'先生成分镜');}
 function ask(q){if(!q)return;const c=document.getElementById('chat');
- c.innerHTML+=`<div class="bubble me-b">${q}</div><div class="bubble ai-b">收到，正在处理「${q}」…（AI 接入后生效）</div>`;
+ c.innerHTML+=`<div class="bubble me-b">${q}</div><div class="bubble ai-b dots"><i></i><i></i><i></i></div>`;
+ setTimeout(()=>{c.lastElementChild.classList.remove('dots');
+  c.lastElementChild.textContent='收到，正在处理「'+q+'」…（AI 接入后生效）';},1100);
  document.getElementById('q').value='';}
 refresh();
 </script></body></html>
