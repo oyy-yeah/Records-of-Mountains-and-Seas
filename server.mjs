@@ -13,11 +13,14 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 const DB = join(ROOT, "data.json");
 let db = existsSync(DB) ? JSON.parse(readFileSync(DB, "utf8"))
-  : { users: {}, media: [], storyboard: [], drafts: [], invites: ["SHJ-2026", "SHANHAI", "WELCOME"] };
+  : { users: {}, media: [], storyboard: [], drafts: [], invites: (process.env.SHJ_INVITES || "SHJ-2026,SHANHAI,WELCOME").split(",") };
 let media = db.media, storyboard = db.storyboard;
 const save = () => { db.media = media; db.storyboard = storyboard;
   writeFileSync(DB, JSON.stringify(db)); };
-const hash = (s) => createHash("sha256").update(s).digest("hex");
+const hash = (s, salt="") => createHash("sha256").update(salt + s).digest("hex");
+const tokens = new Set();
+const newToken = () => { const k = createHash("sha256")
+  .update(String(Date.now()) + Math.random()).digest("hex"); tokens.add(k); return k; };
 const MIME = { ".html": "text/html", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".png": "image/png" };
 const run = (args) => new Promise((res) => execFile("ffmpeg", args, () => res()));
 const json = (res, o, s = 200) => { res.writeHead(s, { "content-type": "application/json" }); res.end(JSON.stringify(o)); };
@@ -99,7 +102,9 @@ createServer(async (req, res) => {
         const m = media.find(x => x.id === storyboard[i].mediaId); if (!m) continue;
         const part = join(OUT, `part${i}.mp4`);
         const sub = storyboard[i].sentence.replace(/[':\\]/g, " ");
-        const vf = `scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,drawtext=text='${sub}':fontsize=36:fontcolor=white:borderw=2:x=(w-text_w)/2:y=h-80`;
+        const FONT = ["C:/Windows/Fonts/msyh.ttc","/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+          "/System/Library/Fonts/PingFang.ttc"].find(f=>existsSync(f)) || "";
+        const vf = `scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,drawtext=${FONT?`fontfile='${FONT.replace(/:/g,'\\:')}':`:''}text='${sub}':fontsize=36:fontcolor=white:borderw=2:x=(w-text_w)/2:y=h-80`;
         await run(m.type === "video"
           ? ["-y", "-t", String(pace + 1), "-i", join(UP, m.name), "-vf", vf, "-an", "-r", "30", part]
           : ["-y", "-loop", "1", "-t", String(pace), "-i", join(UP, m.name), "-vf", vf, "-r", "30", part]);
@@ -154,15 +159,17 @@ createServer(async (req, res) => {
       const i = db.invites.indexOf((invite || "").trim().toUpperCase());
       if (i < 0) return json(res, { error: "邀请码无效" }, 403);
       db.invites.splice(i, 1);
-      db.users[name] = hash(pass); save();
-      return json(res, { ok: true });
+      db.users[name] = name + ":" + hash(pass, name); save();
+      return json(res, { ok: true, token: newToken() });
     }
     if (u.pathname === "/api/login") {
       const { name, pass } = JSON.parse(body.toString());
       if (!name || !pass) return json(res, { error: "填用户名和密码" }, 400);
       if (!db.users[name]) return json(res, { error: "账号不存在，先注册" }, 404);
-      return db.users[name] === hash(pass || "")
-        ? json(res, { ok: true }) : json(res, { error: "密码错误" }, 401);
+      const ok = db.users[name] === name + ":" + hash(pass || "", name)
+        || db.users[name] === hash(pass || "");
+      return ok ? json(res, { ok: true, token: newToken() })
+        : json(res, { error: "密码错误" }, 401);
     }
     if (u.pathname === "/api/highlight") {
       const { id } = JSON.parse(body.toString());
@@ -203,7 +210,8 @@ createServer(async (req, res) => {
       if (kw && /多|加/.test(cmd)) {
         const extra = media.filter(m => m.tags.includes(kw))
           .map(m => ({ sentence: kw, mediaId: m.id }));
-        storyboard = [...storyboard, ...extra]; save();
+        const have = new Set(storyboard.map(x => x.mediaId));
+        storyboard = [...storyboard, ...extra.filter(x => !have.has(x.mediaId))]; save();
       }
       return json(res, { pace, storyboard });
     }

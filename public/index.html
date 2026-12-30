@@ -231,6 +231,10 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 </nav>
 </div><div id="toast"></div>
 <script>
+const _fetch=window.fetch;
+window.fetch=(url,opt={})=>{opt.headers={...(opt.headers||{}),
+ 'x-token':localStorage.getItem('shj-token')||''};return _fetch(url,opt);};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let media=[],selId=null,pace=3;
 function sel(id){selId=id;refresh();toast("已选素材");}
 function curMedia(){return media.find(m=>m.id===selId)||media[0];}
@@ -297,7 +301,7 @@ function drawPoster(place){const c=document.getElementById('poster');if(!c)retur
   x.fillStyle='#737d85';x.font='28px sans-serif';
   x.fillText(new Date().toLocaleDateString('zh-CN')+' · 山海记',72,945);};
  if(m){const img=new Image();img.onload=()=>{x.drawImage(img,0,0,780,1040);finish();};
-  img.src='/uploads/'+m.name;}else{x.fillStyle=g;x.fillRect(0,0,780,1040);finish();}}
+  img.src=m.type==='video'?'/output/'+m.id+'.jpg':'/uploads/'+m.name;}else{x.fillStyle=g;x.fillRect(0,0,780,1040);finish();}}
 function savePoster(){const a=document.createElement('a');
  a.download='山海记打卡图.png';a.href=document.getElementById('poster').toDataURL();a.click();toast('打卡图已保存');}
 const FILTERS=['none','saturate(1.25) contrast(1.08) brightness(1.05)',
@@ -373,10 +377,10 @@ async function auth(){const name=document.getElementById('uName').value.trim();
  const r=await fetch(isReg?'/api/register':'/api/login',{method:'POST',
   headers:{'content-type':'application/json'},
   body:JSON.stringify({name,pass,invite})});const d=await r.json();
- if(d.ok){localStorage.setItem('shj-user',name);
+ if(d.ok){localStorage.setItem('shj-user',name);localStorage.setItem('shj-token',d.token||'');
   document.getElementById('login').style.display='none';toast('欢迎，'+name);}
  else authErr(d.error||'失败');}
-function logout(){localStorage.removeItem('shj-user');
+function logout(){localStorage.removeItem('shj-user');localStorage.removeItem('shj-token');
  document.getElementById('login').style.display='flex';}
 let shareIdx=0;const SHARES=['仅本人','同行者可见','公开'];
 function shareCycle(){shareIdx=(shareIdx+1)%3;
