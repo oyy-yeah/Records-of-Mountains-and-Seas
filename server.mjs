@@ -84,6 +84,7 @@ createServer(async (req, res) => {
     }
     if (u.pathname === "/api/render") {
       if (!storyboard.length) return json(res, { error: "先生成分镜" }, 400);
+      const pace = Math.min(8, Math.max(1, JSON.parse(body.toString() || "{}").pace || 3));
       const parts = [];
       for (let i = 0; i < storyboard.length; i++) {
         const m = media.find(x => x.id === storyboard[i].mediaId); if (!m) continue;
@@ -91,8 +92,8 @@ createServer(async (req, res) => {
         const sub = storyboard[i].sentence.replace(/[':\\]/g, " ");
         const vf = `scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,drawtext=text='${sub}':fontsize=36:fontcolor=white:borderw=2:x=(w-text_w)/2:y=h-80`;
         await run(m.type === "video"
-          ? ["-y", "-t", "4", "-i", join(UP, m.name), "-vf", vf, "-an", "-r", "30", part]
-          : ["-y", "-loop", "1", "-t", "3", "-i", join(UP, m.name), "-vf", vf, "-r", "30", part]);
+          ? ["-y", "-t", String(pace + 1), "-i", join(UP, m.name), "-vf", vf, "-an", "-r", "30", part]
+          : ["-y", "-loop", "1", "-t", String(pace), "-i", join(UP, m.name), "-vf", vf, "-r", "30", part]);
         parts.push(part);
       }
       const list = join(OUT, "list.txt");

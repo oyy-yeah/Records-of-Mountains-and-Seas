@@ -102,6 +102,8 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 #v-ask.on{display:flex;flex-direction:column;height:calc(100dvh - 110px)}
 #v-ask .chat{flex:1;overflow-y:auto;padding-bottom:8px}
 #v-ask .chips{margin:8px 0}
+.grid .g.sel{outline:3px solid #14171a;outline-offset:-3px}
+.empty{color:#9aa3ab;font-size:13px;padding:28px 0;text-align:center}
 </style></head><body>
 <div class="phone">
 <section class="view on" id="v-trip">
@@ -133,9 +135,15 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
  <div class="card"><div class="thumb"></div><div><b>破边洲打卡图</b><div class="mut">编辑中</div></div></div>
  <h2>全部素材</h2><div class="grid" id="grid"></div>
  <h2>讲述这段旅程</h2>
+ <div class="chips"><button class="chip" onclick="voice()">🎙 语音讲述</button></div>
  <textarea id="narration" placeholder="例：翻过垭口，海一下子出现在眼前。晚上在咸田湾扎营。"></textarea>
  <button class="btn" onclick="align()">生成分镜</button>
  <div id="sb"></div>
+ <div class="chips" id="paceChips">
+  <button class="chip" onclick="pace=2;this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">快节奏</button>
+  <button class="chip on" onclick="pace=3;this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">标准</button>
+  <button class="chip" onclick="pace=5;this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">慢叙事</button>
+ </div>
  <button class="btn" onclick="render()">剪辑成片</button>
  <video id="film" controls></video>
 </section>
@@ -187,7 +195,9 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 </nav>
 </div><div id="toast"></div>
 <script>
-let media=[];
+let media=[],selId=null,pace=3;
+function sel(id){selId=id;refresh();toast("已选素材");}
+function curMedia(){return media.find(m=>m.id===selId)||media[0];}
 function go(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));
  document.getElementById('v-'+v).classList.add('on');
  document.querySelectorAll('.tabs button').forEach(e=>e.classList.remove('on'));
@@ -198,8 +208,8 @@ function go(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove(
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;
  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
 async function refresh(){try{media=await(await fetch('/api/media')).json();}catch(e){media=[];}
- document.getElementById('grid').innerHTML=media.map(m=>
-  `<div class="g"><img src="/output/${m.id}.jpg"><span>${m.tags.join(' · ')}</span></div>`).join('');
+ document.getElementById('grid').innerHTML=media.length?media.map(m=>
+  `<div class="g ${selId===m.id?'sel':''}" onclick="sel('${m.id}')"><img src="/output/${m.id}.jpg"><span>${m.tags.join(' · ')}</span></div>`).join(''):'<div class="empty">暂无素材，导入照片开始</div>';
  document.getElementById('planCount').textContent=media.length;
  document.getElementById('importRec').textContent=media.length+' 素材';}
 async function upload(){const fd=new FormData();
@@ -211,7 +221,7 @@ async function align(){const sbd=await(await fetch('/api/align',{method:'POST',
  document.getElementById('sb').innerHTML=sbd.map(s=>
   `<div class="card"><img class="thumb" src="/output/${s.mediaId}.jpg"><div><b>${s.sentence}</b></div></div>`).join('');
  document.getElementById('draftState').textContent='分镜已生成 · 未导出';toast('分镜已生成');}
-async function render(){const r=await(await fetch('/api/render',{method:'POST'})).json();
+async function render(){const r=await(await fetch('/api/render',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pace})})).json();
  if(r.film){const v=document.getElementById('film');v.src=r.film+'?t='+Date.now();v.style.display='block';
   document.getElementById('exportRec').textContent='1 条成片';toast('成片已生成');}else alert(r.error||'先生成分镜');}
 function ask(q){if(!q)return;const c=document.getElementById('chat');
@@ -228,7 +238,7 @@ function tool(name){const box=document.getElementById('toolbox');
   <button onclick="drawPoster('破边洲')">破边洲</button>
   <button onclick="drawPoster('浪茄湾')">浪茄湾</button></div>
   <button class="btn" onclick="savePoster()">保存打卡图</button></div>`;drawPoster('麦理浩径 · 咸田湾');}
- if(name==='edit'){const m=media[0];
+ if(name==='edit'){const m=curMedia();
   box.innerHTML=`<div class="tool">${m?`<img class="preview" id="editImg" src="/uploads/${m.name}">`:'<p class="mut">先在素材页导入照片</p>'}
   <div class="presets">${['原图','清透','胶片','暖阳','黑白'].map((n,i)=>
    `<button onclick="preset(${i},this)" class="${i?'':'on'}">${n}</button>`).join('')}</div></div>`;}
@@ -237,7 +247,7 @@ function tool(name){const box=document.getElementById('toolbox');
 function drawPoster(place){const c=document.getElementById('poster');if(!c)return;
  const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,1040);
  g.addColorStop(0,'#7db3e8');g.addColorStop(.55,'#a8d2e6');g.addColorStop(1,'#5d8f5a');
- const m=media[0];
+ const m=curMedia();
  const finish=()=>{x.fillStyle='rgba(255,255,255,.92)';
   x.beginPath();x.roundRect(40,820,700,170,28);x.fill();
   x.fillStyle='#14171a';x.font='bold 44px sans-serif';x.fillText(place,72,895);
@@ -251,5 +261,11 @@ const FILTERS=['none','saturate(1.25) contrast(1.08) brightness(1.05)',
  'sepia(.35) contrast(1.05) saturate(.9)','sepia(.25) saturate(1.3) brightness(1.06)','grayscale(1) contrast(1.1)'];
 function preset(i,btn){const img=document.getElementById('editImg');if(img)img.style.filter=FILTERS[i];
  btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');}
+
+function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){toast('当前浏览器不支持语音识别');return;}
+ const r=new SR();r.lang='zh-CN';toast('正在聆听…');
+ r.onresult=e=>{document.getElementById('narration').value+=e.results[0][0].transcript;};
+ r.onerror=()=>toast('语音识别失败');r.start();}
 refresh();
 </script></body></html>
