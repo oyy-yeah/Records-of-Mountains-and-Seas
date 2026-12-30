@@ -101,6 +101,37 @@ createServer(async (req, res) => {
       await run(["-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", join(OUT, "film.mp4")]);
       return json(res, { film: "/output/film.mp4" });
     }
+
+    if (u.pathname === "/api/chat") {
+      const { baseURL, apiKey, model, messages } = JSON.parse(body.toString());
+      if (!baseURL || !apiKey || !model) return json(res, { error: "未配置密钥" }, 400);
+      const r = await fetch(baseURL.replace(/\/$/, "") + "/chat/completions", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + apiKey },
+        body: JSON.stringify({ model, messages }),
+      });
+      const d = await r.json();
+      return json(res, { text: d.choices?.[0]?.message?.content || d.error?.message || "无响应" });
+    }
+    if (u.pathname === "/api/tag") {
+      const { baseURL, apiKey, model, id } = JSON.parse(body.toString());
+      const m = media.find(x => x.id === id);
+      if (!m) return json(res, { error: "素材不存在" }, 404);
+      if (!baseURL || !apiKey || !model) return json(res, { error: "未配置密钥" }, 400);
+      const img = await readFile(join(OUT, m.id + ".jpg"));
+      const r = await fetch(baseURL.replace(/\/$/, "") + "/chat/completions", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + apiKey },
+        body: JSON.stringify({ model, messages: [{ role: "user", content: [
+          { type: "text", text: "为这张旅行照片打标，只输出3-5个中文标签，用顿号分隔，涵盖地点类型、场景、活动、情绪。" },
+          { type: "image_url", image_url: { url: "data:image/jpeg;base64," + img.toString("base64") } },
+        ] }] }),
+      });
+      const d = await r.json();
+      const text = d.choices?.[0]?.message?.content || "";
+      if (text) m.tags = text.split(/[、,，\s]+/).filter(Boolean).slice(0, 5);
+      return json(res, m);
+    }
     json(res, { error: "not found" }, 404);
   } catch (e) { json(res, { error: String(e) }, 500); }
 }).listen(3210, () => console.log("山海记 http://localhost:3210"));

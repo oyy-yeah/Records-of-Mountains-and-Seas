@@ -155,7 +155,7 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
  <h2>草稿</h2>
  <div class="card"><div class="thumb"></div><div><b>麦理浩径成片</b><div class="mut" id="draftState">分镜未生成</div></div></div>
  <div class="card"><div class="thumb"></div><div><b>破边洲打卡图</b><div class="mut">编辑中</div></div></div>
- <h2>全部素材</h2><div class="grid" id="grid"></div>
+ <div class="row"><h2>全部素材</h2><button class="chip" onclick="tagAll()">AI 打标</button></div><div class="grid" id="grid"></div>
  <h2>讲述这段旅程</h2>
  <div class="chips"><button class="chip" onclick="voice()">🎙 语音讲述</button></div>
  <textarea id="narration" placeholder="例：翻过垭口，海一下子出现在眼前。晚上在咸田湾扎营。"></textarea>
@@ -185,7 +185,8 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
  <div class="me"><div class="avatar">欧</div><h3>欧阳</h3><p class="mut">山海记 · 记录者</p></div>
  <div class="list">
   <div class="card"><div style="flex:1"><b>导入记录</b><div class="mut" id="importRec">0 素材</div></div><span class="mut">&gt;</span></div>
-  <div class="card"><div style="flex:1"><b>我的密钥</b><div class="mut">待配置 · 限额 ¥50/月</div></div><span class="mut">&gt;</span></div>
+  <div class="card" onclick="keyForm()"><div style="flex:1"><b>我的密钥</b><div class="mut" id="keyState">待配置 · 限额 ¥50/月</div></div><span class="mut">&gt;</span></div>
+  <div id="keyBox"></div>
   <div class="card"><div style="flex:1"><b>隐私与分享范围</b><div class="mut">仅本人</div></div><span class="mut">&gt;</span></div>
   <div class="card"><div style="flex:1"><b>本地处理</b><div class="mut">开 · 云端需确认</div></div><span class="mut">&gt;</span></div>
   <div class="card"><div style="flex:1"><b>导出记录</b><div class="mut" id="exportRec">0 条成片</div></div><span class="mut">&gt;</span></div>
@@ -248,8 +249,9 @@ async function render(){const r=await(await fetch('/api/render',{method:'POST',h
   document.getElementById('exportRec').textContent='1 条成片';toast('成片已生成');}else alert(r.error||'先生成分镜');}
 function ask(q){if(!q)return;const c=document.getElementById('chat');
  c.innerHTML+=`<div class="bubble me-b">${q}</div><div class="bubble ai-b dots"><i></i><i></i><i></i></div>`;
- setTimeout(()=>{c.lastElementChild.classList.remove('dots');
-  c.lastElementChild.textContent='收到，正在处理「'+q+'」…（AI 接入后生效）';},1100);
+ aiChat(q).then(t=>{c.lastElementChild.classList.remove('dots');
+  c.lastElementChild.textContent=t||'收到，正在处理「'+q+'」…（配置密钥后生效）';})
+  .catch(()=>{c.lastElementChild.textContent='请求失败，检查密钥配置';});
  document.getElementById('q').value='';}
 
 let curTool='';
@@ -305,5 +307,35 @@ function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecogniti
   x.lineWidth=5;x.strokeStyle='#0d8a6a';x.stroke();
   x.fillStyle='#0d8a6a';x.font='bold 17px sans-serif';x.textAlign='center';
   x.fillText(String(i+1),px,py+6);});})();
+
+function cfg(){try{return JSON.parse(localStorage.getItem('shj-cfg')||'{}')}catch(e){return{}}}
+function keyForm(){const c=cfg();const box=document.getElementById('keyBox');
+ if(box.innerHTML){box.innerHTML='';return;}
+ box.innerHTML=`<div class="tool">
+  <input id="kBase" placeholder="接口地址，如 https://api.siliconflow.cn/v1" value="${c.baseURL||''}" style="width:100%;background:#fff;border:0;border-radius:14px;padding:13px;margin-bottom:8px">
+  <input id="kKey" type="password" placeholder="API Key" value="${c.apiKey||''}" style="width:100%;background:#fff;border:0;border-radius:14px;padding:13px;margin-bottom:8px">
+  <input id="kModel" placeholder="模型名（视觉模型可打标）" value="${c.model||''}" style="width:100%;background:#fff;border:0;border-radius:14px;padding:13px;margin-bottom:8px">
+  <input id="kLimit" type="number" placeholder="月限额（元）" value="${c.limit||50}" style="width:100%;background:#fff;border:0;border-radius:14px;padding:13px">
+  <button class="btn" onclick="saveKey()">保存</button></div>`;}
+function saveKey(){const c={baseURL:document.getElementById('kBase').value.trim(),
+ apiKey:document.getElementById('kKey').value.trim(),
+ model:document.getElementById('kModel').value.trim(),
+ limit:+document.getElementById('kLimit').value||50};
+ localStorage.setItem('shj-cfg',JSON.stringify(c));
+ document.getElementById('keyState').textContent=c.apiKey?('已配置 · 限额 ¥'+c.limit+'/月'):'待配置 · 限额 ¥50/月';
+ document.getElementById('keyBox').innerHTML='';toast('密钥已保存（仅存本机）');}
+async function aiChat(q){const c=cfg();if(!c.apiKey)return null;
+ const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify({...c,messages:[
+   {role:'system',content:'你是山海记的旅行与剪辑助手，回答简洁。'},
+   {role:'user',content:q}]})});
+ return (await r.json()).text;}
+async function tagAll(){const c=cfg();if(!c.apiKey){toast('先在「我的」配置密钥');return;}
+ toast('AI 打标中…');
+ for(const m of media){await fetch('/api/tag',{method:'POST',
+  headers:{'content-type':'application/json'},body:JSON.stringify({...c,id:m.id})});}
+ refresh();toast('打标完成');}
+(function(){const c=cfg();if(c.apiKey)
+ document.getElementById('keyState').textContent='已配置 · 限额 ¥'+(c.limit||50)+'/月';})();
 refresh();
 </script></body></html>
