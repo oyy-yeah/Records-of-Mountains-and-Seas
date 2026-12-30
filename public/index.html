@@ -151,7 +151,7 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
   <b>+ 导入照片 / 视频</b></div>
  <input type="file" id="files" multiple accept="image/*,video/*" hidden onchange="upload()">
  <h2>草稿</h2>
- <div class="card"><div class="thumb"></div><div><b>麦理浩径成片</b><div class="mut" id="draftState">分镜未生成</div></div></div>
+ <div class="card"><div class="thumb"></div><div><b>我的成片</b><div class="mut" id="draftState">分镜未生成</div></div></div>
  <div class="card"><div class="thumb"></div><div><b>破边洲打卡图</b><div class="mut">编辑中</div></div></div>
  <div class="row"><h2>全部素材</h2><button class="chip" onclick="tagAll()">AI 打标</button></div><div class="grid" id="grid"></div>
  <h2>讲述这段旅程</h2>
@@ -268,10 +268,10 @@ let curTool='';
 function tool(name){const box=document.getElementById('toolbox');
  if(curTool===name){box.innerHTML='';curTool='';return;} curTool=name;
  if(name==='poster'){box.innerHTML=`<div class="tool"><canvas id="poster" width="780" height="1040"></canvas>
-  <div class="presets"><button onclick="drawPoster('麦理浩径 · 咸田湾')">咸田湾</button>
-  <button onclick="drawPoster('破边洲')">破边洲</button>
-  <button onclick="drawPoster('浪茄湾')">浪茄湾</button></div>
-  <button class="btn" onclick="savePoster()">保存打卡图</button></div>`;drawPoster('麦理浩径 · 咸田湾');}
+  <div class="presets">${[...new Set(media.flatMap(m=>m.tags))].slice(0,4)
+   .map(t=>`<button onclick="drawPoster('${t}')">${t}</button>`).join('')}</div>
+  <button class="btn" onclick="savePoster()">保存打卡图</button></div>`;
+  drawPoster((m.tags||[])[0]||'我的旅程');}
  if(name==='edit'){const m=curMedia();
   box.innerHTML=`<div class="tool">${m?`<img class="preview" id="editImg" src="/uploads/${m.name}">`:'<p class="mut">先在素材页导入照片</p>'}
   <div class="presets">${['原图','清透','胶片','暖阳','黑白'].map((n,i)=>
