@@ -125,6 +125,13 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 .pillbtn:active{transform:scale(.95)}
 .emptybox{text-align:center;padding:44px 20px;color:#9aa3ab;font-size:14px}
 .emptybox .pillbtn{margin-top:16px}
+
+@media (max-width:480px){
+ .phone{max-width:100%;padding:14px 14px 96px}
+ nav{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom))}
+ input,textarea{font-size:16px}
+ .grid{grid-template-columns:repeat(3,1fr)}
+}
 </style></head><body>
 <div class="phone">
 <div id="login" style="position:fixed;inset:0;background:#fff;z-index:50;display:none;
@@ -226,7 +233,8 @@ input,textarea{outline:none}input:focus,textarea:focus{box-shadow:inset 0 0 0 1.
 </div><div id="toast"></div>
 <script>
 const _fetch=window.fetch;
-window.fetch=(url,opt={})=>{opt.headers={...(opt.headers||{}),
+const BASE=location.pathname.startsWith('/shanhaiji')?'/shanhaiji':'';
+window.fetch=(url,opt={})=>{if(typeof url==='string'&&url.startsWith('/'))url=BASE+url;opt.headers={...(opt.headers||{}),
  'x-token':localStorage.getItem('shj-token')||''};return _fetch(url,opt).then(r=>{if(r.status===401&&!String(url).includes('/api/login')
  &&!String(url).includes('/api/register')){localStorage.removeItem('shj-token');
  localStorage.removeItem('shj-user');
@@ -246,7 +254,7 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;
  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
 async function refresh(){try{media=await(await fetch('/api/media')).json();}catch(e){media=[];}
  document.getElementById('grid').innerHTML=media.length?media.map(m=>
-  `<div class="g ${selId===m.id?'sel':''}" onclick="sel('${m.id}')"><img src="/output/${m.id}.jpg"><span>${m.tags.join(' · ')}</span></div>`).join(''):'<div class="emptybox">还没有素材<br><button class="pillbtn" onclick="document.getElementById(\'file\').click()">添加一份素材</button></div>';
+  `<div class="g ${selId===m.id?'sel':''}" onclick="sel('${m.id}')"><img src="${BASE}/output/${m.id}.jpg"><span>${m.tags.join(' · ')}</span></div>`).join(''):'<div class="emptybox">还没有素材<br><button class="pillbtn" onclick="document.getElementById(\'file\').click()">添加一份素材</button></div>';
  const pc=document.getElementById('planCount');if(pc)pc.textContent=media.length;
  document.getElementById('importRec').textContent=media.length+' 素材';}
 async function upload(){const fd=new FormData();
@@ -256,7 +264,7 @@ async function align(){const sbd=await(await fetch('/api/align',{method:'POST',
  headers:{'content-type':'application/json'},
  body:JSON.stringify({narration:document.getElementById('narration').value})})).json();
  document.getElementById('sb').innerHTML=sbd.map(s=>
-  `<div class="card"><img class="thumb" src="/output/${s.mediaId}.jpg"><div><b>${s.sentence}</b></div></div>`).join('');
+  `<div class="card"><img class="thumb" src="${BASE}/output/${s.mediaId}.jpg"><div><b>${s.sentence}</b></div></div>`).join('');
  document.getElementById('draftState').textContent='分镜已生成 · 未导出';toast('分镜已生成');
  fetch('/api/draft',{method:'POST',headers:{'content-type':'application/json'},
   body:JSON.stringify({title:'我的成片',at:Date.now()})});}
@@ -286,7 +294,7 @@ function tool(name){const box=document.getElementById('toolbox');
   box.innerHTML=`<div class="tool">${m?`<img class="preview" id="editImg" src="/uploads/${m.name}">`:'<p class="mut">先在素材页导入照片</p>'}
   <div class="presets">${['原图','清透','胶片','暖阳','黑白'].map((n,i)=>
    `<button onclick="preset(${i},this)" class="${i?'':'on'}">${n}</button>`).join('')}</div></div>`;}
- if(name==='map'){box.innerHTML=`<div class="tool" style="padding:0;overflow:hidden"><iframe src="/map.html" style="width:100%;height:640px;border:0;display:block"></iframe></div>`;}
+ if(name==='map'){box.innerHTML=`<div class="tool" style="padding:0;overflow:hidden"><iframe src="${BASE}/map.html" style="width:100%;height:640px;border:0;display:block"></iframe></div>`;}
  box.scrollIntoView({behavior:'smooth',block:'nearest'});}
 function drawPoster(place){const c=document.getElementById('poster');if(!c)return;
  const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,1040);
@@ -298,7 +306,7 @@ function drawPoster(place){const c=document.getElementById('poster');if(!c)retur
   x.fillStyle='#737d85';x.font='28px sans-serif';
   x.fillText(new Date().toLocaleDateString('zh-CN')+' · 山海记',72,945);};
  if(m){const img=new Image();img.onload=()=>{x.drawImage(img,0,0,780,1040);finish();};
-  img.src=m.type==='video'?'/output/'+m.id+'.jpg':'/uploads/'+m.name;}else{x.fillStyle=g;x.fillRect(0,0,780,1040);finish();}}
+  img.src=m.type==='video'?'/output/'+m.id+'.jpg':BASE+'/uploads/'+m.name;}else{x.fillStyle=g;x.fillRect(0,0,780,1040);finish();}}
 function savePoster(){const a=document.createElement('a');
  a.download='山海记打卡图.png';a.href=document.getElementById('poster').toDataURL();a.click();toast('打卡图已保存');}
 const FILTERS=['none','saturate(1.25) contrast(1.08) brightness(1.05)',
