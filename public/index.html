@@ -186,6 +186,15 @@ body{position:fixed;inset:0;overflow:hidden}
 
 header{position:relative;z-index:30}
 .noticeCard,.newMenu,.ddMenu{z-index:40}
+
+#mapTab{position:fixed;right:0;top:42%;z-index:25;border:0;cursor:pointer;
+ background:#fff;color:#14171a;font-size:13px;font-weight:600;
+ padding:12px 10px 12px 14px;border-radius:999px 0 0 999px;
+ box-shadow:0 8px 24px rgba(20,23,26,.16)}
+#mapTab::before{content:"◎ ";color:#e86a2c}
+.statGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:#f7f7f7;
+ border-radius:24px;padding:20px;margin-top:14px}
+.statGrid b{font-size:26px}.statGrid .mut{margin-top:4px}
 </style></head><body>
 <div class="phone">
 <div id="login" style="position:fixed;inset:0;background:#fff;z-index:50;display:none;
@@ -205,6 +214,17 @@ header{position:relative;z-index:30}
  <div class="newMenu"><button onclick="go('plan')">旅程</button>
  <button onclick="go('create')">创作</button></div></div></header>
  <div id="tripBox"></div>
+ <div id="tripMap" style="display:none">
+  <div class="row"><h2>地图视图</h2><button class="chip" onclick="tripView('plan')">计划视图</button></div>
+  <div id="locState" class="mut" style="margin:8px 0">正在获取位置…</div>
+  <iframe id="mapFrame" style="width:100%;height:52dvh;border:0;border-radius:24px;background:#eef4ee"></iframe>
+ </div>
+ <button id="mapTab" onclick="tripView('map')">查看地图</button>
+</section>
+<section class="view" id="v-route">
+ <header><button class="new plus" onclick="go('trip')">‹</button><div class="sp"></div>
+ <button class="chip" onclick="tripView('map');go('trip')">查看地图</button></header>
+ <div id="routeBox"></div>
 </section>
 <section class="view" id="v-media">
  <header><div class="avatar" onclick="go('me')">欧</div><b class="headName" style="margin-left:10px;font-size:16px"></b><div class="sp"></div>
@@ -499,9 +519,9 @@ async function loadDrafts(){try{const d=await(await fetch('/api/drafts')).json()
 async function loadTrip(){const box=document.getElementById('tripBox');
  try{const d=await(await fetch('/api/trip')).json();
   if(!d.mediaCount){box.innerHTML=`<div class="row"><h2>精选路线</h2></div>
-   <div class="routes"><div class="route"><div class="img" style="background:linear-gradient(150deg,#8cbf8c,#5d8f5a)"></div>
+   <div class="routes"><div class="route" onclick="routeDetail(this)"><div class="img" style="background:linear-gradient(150deg,#8cbf8c,#5d8f5a)"></div>
     <div class="t"><b>海岸徒步</b><div class="mut">2天1夜</div></div></div>
-   <div class="route"><div class="img" style="background:linear-gradient(150deg,#a8d2e6,#6fa8c9)"></div>
+   <div class="route" onclick="routeDetail(this)"><div class="img" style="background:linear-gradient(150deg,#a8d2e6,#6fa8c9)"></div>
     <div class="t"><b>山野露营</b><div class="mut">周末</div></div></div></div>
    <div class="emptybox">还没有旅行记录<br>
    <button class="pillbtn" onclick="go('plan')">新建旅行计划</button><div id="planList"></div></div>`;return;}
@@ -626,5 +646,34 @@ async function trashBox(kind,force){const el=document.getElementById(kind==='med
  el.innerHTML=items.length?items.map(x=>`<div class="privRow"><b>${esc(x.title||x.name||'素材')}</b>
   <button class="chip" onclick="restore('${kind}','${x.id}')">恢复</button></div>`).join('')
   :'<div class="privRow"><b>回收站为空</b></div>';}
+
+function tripView(mode){const map=document.getElementById('tripMap');
+ const box=document.getElementById('tripBox');
+ const tab=document.getElementById('mapTab');
+ if(mode==='map'){box.style.display='none';map.style.display='block';tab.style.display='none';
+  const frame=document.getElementById('mapFrame');
+  if(!frame.src)frame.src=BASE+'/map.html';
+  const st=document.getElementById('locState');
+  if(navigator.geolocation){navigator.geolocation.getCurrentPosition(
+   pos=>{st.textContent='当前位置 '+pos.coords.latitude.toFixed(4)+', '+pos.coords.longitude.toFixed(4);},
+   ()=>{st.textContent='位置未授权，显示默认地图';},{timeout:6000});}
+  else st.textContent='设备不支持定位，显示默认地图';
+ }else{map.style.display='none';box.style.display='block';tab.style.display='block';}}
+function routeDetail(el){const title=el.querySelector('b').textContent;
+ const sub=el.querySelector('.mut').textContent;
+ document.getElementById('routeBox').innerHTML=`
+  <div class="route" style="margin-top:6px"><div class="img" style="height:200px;${el.querySelector('.img').getAttribute('style')}"></div>
+  <div class="t"><b style="font-size:22px">${esc(title)}</b><div class="mut">${esc(sub)}</div></div></div>
+  <div class="statGrid">
+   <div><b>—</b><div class="mut">总耗时</div></div>
+   <div><b>—</b><div class="mut">总里程</div></div>
+   <div><b>—</b><div class="mut">最高海拔</div></div>
+   <div><b>—</b><div class="mut">累计爬升</div></div>
+  </div>
+  <div class="card" style="margin-top:14px" onclick="tripView('map');go('trip')">
+   <div style="flex:1"><b>点击查看轨迹地图</b>
+   <div class="mut">水源 · 等高线 · 备用下撤点</div></div><span class="mut">&gt;</span></div>
+  <button class="btn" onclick="go('plan')">加入旅行计划</button>`;
+ go('route');}
 refresh();
 </script></body></html>
