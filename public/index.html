@@ -359,7 +359,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let media=[],selId=null,pace=3;
 function sel(id){selId=id;refresh();toast("已选素材");}
 function curMedia(){return media.find(m=>m.id===selId)||media[0];}
-function go(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));
+function go(v){document.getElementById('mapTab').style.display=v==='trip'?'block':'none';document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));
  document.getElementById('v-'+v).classList.add('on');
  document.querySelectorAll('.tabs button').forEach(e=>e.classList.remove('on'));
  const t=document.getElementById('t-'+v);if(t){t.classList.add('on');
@@ -660,6 +660,7 @@ async function trashBox(kind,force){const el=document.getElementById(kind==='med
   <button class="chip" onclick="restore('${kind}','${x.id}')">恢复</button></div>`).join('')
   :'<div class="privRow"><b>回收站为空</b></div>';}
 
+document.body.appendChild(document.getElementById('mapTab'));
 function tripView(mode){const map=document.getElementById('tripMap');
  const box=document.getElementById('tripBox');
  const tab=document.getElementById('mapTab');
