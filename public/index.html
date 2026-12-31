@@ -187,7 +187,7 @@ body{position:fixed;inset:0;overflow:hidden}
 header{position:relative;z-index:30}
 .noticeCard,.newMenu,.ddMenu{z-index:40}
 
-#mapTab{position:fixed;right:0;bottom:170px;z-index:25;border:0;cursor:pointer;
+#mapTab{animation:none!important;transition:none!important;position:fixed;right:0;bottom:170px;z-index:25;border:0;cursor:pointer;
  background:#f5f5f5;color:#14171a;font-size:13px;font-weight:600;
  padding:12px 10px 12px 14px;border-radius:999px 0 0 999px;
  box-shadow:0 8px 24px rgba(20,23,26,.16)}
@@ -647,10 +647,10 @@ function pickPriv(key,val,btn){localStorage.setItem(key,val);
  dd.querySelector('.ddMenu').classList.remove('on');toast('已保存');}
 async function trash(kind,id){await fetch('/api/trash',{method:'POST',
  headers:{'content-type':'application/json'},body:JSON.stringify({kind,id,action:'delete'})});
- toast('已移入回收站');refresh();loadPlans();}
+ toast('已移入回收站');refresh();loadTrip().then(loadPlans);}
 async function restore(kind,id){await fetch('/api/trash',{method:'POST',
  headers:{'content-type':'application/json'},body:JSON.stringify({kind,id,action:'restore'})});
- toast('已恢复');refresh();loadPlans();trashBox(kind,true);}
+ toast('已恢复');refresh();loadTrip().then(loadPlans);trashBox(kind,true);}
 async function trashBox(kind,force){const el=document.getElementById(kind==='media'?'trashMedia':'trashPlan');
  if(el.innerHTML&&!force){el.innerHTML='';return;}
  const d=await(await fetch('/api/trash',{method:'POST',headers:{'content-type':'application/json'},
