@@ -165,9 +165,13 @@ body{position:fixed;inset:0;overflow:hidden}
  border:0;background:rgba(255,255,255,.9);color:#d33;cursor:pointer;font-size:12px}
 .g{position:relative}.card{position:relative}
 .privRow{display:flex;align-items:center;gap:10px;background:#f7f7f7;border-radius:16px;
- padding:14px 16px;margin-top:8px}
+ padding:14px 16px;margin:0 0 8px}
 .privRow b{flex:1;font-size:14px}
 .privRow select{border:0;background:#fff;border-radius:10px;padding:8px 10px;font-size:13px}
+
+.list{display:flex;flex-direction:column;gap:10px}
+.list .card{margin-bottom:0}
+#privacyBox:empty,#trashMedia:empty,#trashPlan:empty,#keyBox:empty,#passBox:empty{display:none}
 </style></head><body>
 <div class="phone">
 <div id="login" style="position:fixed;inset:0;background:#fff;z-index:50;display:none;
