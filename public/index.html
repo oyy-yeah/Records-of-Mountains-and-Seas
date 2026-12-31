@@ -172,6 +172,17 @@ body{position:fixed;inset:0;overflow:hidden}
 .list{display:flex;flex-direction:column;gap:10px}
 .list .card{margin-bottom:0}
 #privacyBox:empty,#trashMedia:empty,#trashPlan:empty,#keyBox:empty,#passBox:empty{display:none}
+
+#privacyBox,#trashMedia,#trashPlan,#keyBox,#passBox{margin-left:18px}
+.privRow b{font-size:13px;color:#3c4148}
+.dd{position:relative}
+.ddBtn{border:0;background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer}
+.ddMenu{display:none;position:absolute;right:0;top:40px;background:#fff;border-radius:14px;
+ box-shadow:0 12px 32px rgba(20,23,26,.14);padding:5px;z-index:20;min-width:110px}
+.ddMenu.on{display:block;animation:rise .22s cubic-bezier(.22,1,.36,1)}
+.ddMenu button{display:block;width:100%;text-align:left;background:none;border:0;
+ padding:9px 12px;border-radius:9px;font-size:13px;cursor:pointer}
+.ddMenu button:active{background:#f5f5f5}
 </style></head><body>
 <div class="phone">
 <div id="login" style="position:fixed;inset:0;background:#fff;z-index:50;display:none;
@@ -576,18 +587,23 @@ function toggleNotice(bell){const old=bell.querySelector('.noticeCard');
  c.innerHTML='<b>通知</b><p>暂无新通知</p>';bell.appendChild(c);}
 document.addEventListener('click',e=>{
  if(!e.target.closest('.newWrap'))document.querySelectorAll('.newMenu.on').forEach(m=>m.classList.remove('on'));
- if(!e.target.closest('.bell'))document.querySelectorAll('.noticeCard').forEach(m=>m.remove());});
+ if(!e.target.closest('.bell'))document.querySelectorAll('.noticeCard').forEach(m=>m.remove());
+ if(!e.target.closest('.dd'))document.querySelectorAll('.ddMenu.on').forEach(m=>m.classList.remove('on'));});
 
 function privacyMenu(){const b=document.getElementById('privacyBox');
  if(b.innerHTML){b.innerHTML='';return;}
- const share=localStorage.getItem('shj-share')||'仅本人';
- const local=localStorage.getItem('shj-local')||'开';
- const gen=localStorage.getItem('shj-gen')||'开';
- const opt=(v,arr)=>arr.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
- b.innerHTML=`
-  <div class="privRow"><b>分享范围</b><select onchange="localStorage.setItem('shj-share',this.value);toast('已保存')">${opt(share,['仅本人','同行者可见','公开'])}</select></div>
-  <div class="privRow"><b>本地处理</b><select onchange="localStorage.setItem('shj-local',this.value);toast('已保存')">${opt(local,['开','关'])}</select></div>
-  <div class="privRow"><b>生成内容标注</b><select onchange="localStorage.setItem('shj-gen',this.value);toast('已保存')">${opt(gen,['开','关'])}</select></div>`;}
+ const rows=[['分享范围','shj-share',['仅本人','同行者可见','公开']],
+  ['本地处理','shj-local',['开','关']],
+  ['生成内容标注','shj-gen',['开','关']]];
+ b.innerHTML=rows.map(([label,key,opts])=>{
+  const cur=localStorage.getItem(key)||opts[0];
+  return `<div class="privRow"><b>${label}</b>
+   <div class="dd"><button class="ddBtn" onclick="this.nextElementSibling.classList.toggle('on')">${cur} ▾</button>
+   <div class="ddMenu">${opts.map(o=>`<button onclick="pickPriv('${key}','${o}',this)">${o}</button>`).join('')}</div>
+   </div></div>`;}).join('');}
+function pickPriv(key,val,btn){localStorage.setItem(key,val);
+ const dd=btn.closest('.dd');dd.querySelector('.ddBtn').textContent=val+' ▾';
+ dd.querySelector('.ddMenu').classList.remove('on');toast('已保存');}
 async function trash(kind,id){await fetch('/api/trash',{method:'POST',
  headers:{'content-type':'application/json'},body:JSON.stringify({kind,id,action:'delete'})});
  toast('已移入回收站');refresh();loadPlans();}
