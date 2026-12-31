@@ -13,7 +13,10 @@ header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
 .new{background:#f5f5f5;border:0;border-radius:18px;padding:9px 14px;font-weight:600;cursor:pointer}
 h2{font-size:19px;margin:18px 0 12px}.row{display:flex;justify-content:space-between;align-items:center}
 .mut{color:#737d85;font-size:12px}
-.routes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.routes{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;
+ padding-bottom:6px;scrollbar-width:none}
+.routes::-webkit-scrollbar{display:none}
+.routes .route{flex:0 0 46%;scroll-snap-align:start}
 .route{background:#f7f7f7;border-radius:24px;overflow:hidden}
 .route .img{height:88px}.route .t{padding:10px 14px}
 .plan{background:#def5ee;border-radius:28px;overflow:hidden}
@@ -257,11 +260,9 @@ body.mapMode .headName{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.5)}
  <button onclick="go('create')">创作</button></div></div></header>
  <h2 style="font-size:22px">创作</h2>
  <div class="big mint" onclick="tool('poster')"><div class="img" style="background:linear-gradient(120deg,#a8d2e6,#8cbf8c)"></div>
-  <h3>打卡图</h3></div>
- <div class="big soft" onclick="tool('edit')"><div class="img" style="background:linear-gradient(120deg,#f2d5a0,#e8a8a8)"></div>
-  <h3>修图</h3></div>
+  <h3>贴纸</h3></div>
  <div class="big mint" onclick="tool('map')"><div class="img" style="background:linear-gradient(120deg,#7db3e8,#4a7fc1)"></div>
-  <h3>3D 旅行图</h3></div>
+  <h3>3D 轨迹图</h3></div>
   <div class="chips" id="paceChips">
   <button class="chip" onclick="pace=2;this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">快节奏</button>
   <button class="chip on" onclick="pace=3;this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">标准</button>
@@ -529,8 +530,7 @@ async function loadDrafts(){try{const d=await(await fetch('/api/drafts')).json()
 async function loadTrip(){const box=document.getElementById('tripBox');
  try{const d=await(await fetch('/api/trip')).json();
   if(!d.mediaCount){box.innerHTML=`<div class="row"><h2>精选路线</h2></div>
-   <div class="routes"><div class="route" onclick="routeDetail(this)"><div class="img" style="background:linear-gradient(150deg,#8cbf8c,#5d8f5a)"></div>
-    <div class="t"><b>海岸徒步</b><div class="mut">2天1夜</div></div></div>
+   <div class="routes">${[['海岸徒步','2天1夜','#8cbf8c,#5d8f5a'],['山野露营','周末','#a8d2e6,#6fa8c9'],['海岛环线','3天2夜','#f2d5a0,#e8a8a8'],['古镇漫游','1天','#d8c8e8,#a88fc9'],['峡谷穿越','2天1夜','#a8d8c8,#5a9f8a'],['湖畔骑行','半天','#f5c8a8,#e09a6a']].map(r=>`<div class="route" onclick="routeDetail(this)"><div class="img" style="background:linear-gradient(150deg,${r[2]})"></div><div class="t"><b>${r[0]}</b><div class="mut">${r[1]}</div></div></div>`).join('')}</div>
    <div class="route" onclick="routeDetail(this)"><div class="img" style="background:linear-gradient(150deg,#a8d2e6,#6fa8c9)"></div>
     <div class="t"><b>山野露营</b><div class="mut">周末</div></div></div></div>
    <div class="emptybox">还没有旅行记录<br>
