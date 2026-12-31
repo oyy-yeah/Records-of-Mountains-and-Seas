@@ -381,7 +381,7 @@ fetch((location.pathname.startsWith('/shanhaiji')?'/shanhaiji':'')+'/api/config'
   if(!cfg.amapKey)return;
   if(cfg.amapSecret)window._AMapSecurityConfig={securityJsCode:cfg.amapSecret};
   const sc=document.createElement('script');
-  sc.src='https://webapi.amap.com/maps?v=2.0&key='+cfg.amapKey;
+  sc.src='https://webapi.amap.com/maps?v=2.0&key='+cfg.amapKey+'&plugin=AMap.TileLayer.Satellite,AMap.TileLayer.RoadNet';
   sc.onload=()=>{
    const stage=document.querySelector('.stage');
    const div=document.createElement('div');
