@@ -161,12 +161,12 @@ body{position:fixed;inset:0;overflow:hidden}
 </div>
 <section class="view on" id="v-trip">
  <header><div class="avatar" onclick="go('me')">欧</div><b class="headName" style="margin-left:10px;font-size:16px"></b><div class="sp"></div>
- <div class="bell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><button class="new">+ 新建</button></header>
+ <div class="bell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><button class="new" onclick="go('plan')">+ 新建</button></header>
  <div id="tripBox"></div>
 </section>
 <section class="view" id="v-media">
  <header><div class="avatar" onclick="go('me')">欧</div><b class="headName" style="margin-left:10px;font-size:16px"></b><div class="sp"></div>
- <div class="bell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><button class="new">+ 新建</button></header>
+ <div class="bell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><button class="new" onclick="go('plan')">+ 新建</button></header>
  <h2 style="font-size:22px">素材</h2>
  <div class="import" onclick="document.getElementById('files').click()">
   <b>+ 导入照片 / 视频</b></div>
@@ -178,7 +178,7 @@ body{position:fixed;inset:0;overflow:hidden}
 </section>
 <section class="view" id="v-create">
  <header><div class="avatar" onclick="go('me')">欧</div><b class="headName" style="margin-left:10px;font-size:16px"></b><div class="sp"></div>
- <div class="bell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><button class="new">+ 新建</button></header>
+ <div class="bell"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><button class="new" onclick="go('plan')">+ 新建</button></header>
  <h2 style="font-size:22px">创作</h2>
  <div class="big mint" onclick="tool('poster')"><div class="img" style="background:linear-gradient(120deg,#a8d2e6,#8cbf8c)"></div>
   <h3>打卡图</h3></div>
@@ -289,7 +289,7 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;
  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
 async function refresh(){try{media=await(await fetch('/api/media')).json();if(!Array.isArray(media))media=[];}catch(e){media=[];}
  document.getElementById('grid').innerHTML=media.length?media.map(m=>
-  `<div class="g ${selId===m.id?'sel':''}" onclick="sel('${m.id}')"><img src="${BASE}/output/${m.id}.jpg"><span>${m.tags.join(' · ')}</span></div>`).join(''):'<div class="emptybox">还没有素材<br><button class="pillbtn" onclick="document.getElementById(\'file\').click()">添加一份素材</button></div>';
+  `<div class="g ${selId===m.id?'sel':''}" onclick="sel('${m.id}')"><img src="${BASE}/output/${m.id}.jpg"><span>${esc(m.tags.join(' · '))}</span></div>`).join(''):'<div class="emptybox">还没有素材<br><button class="pillbtn" onclick="document.getElementById(\'file\').click()">添加一份素材</button></div>';
  const pc=document.getElementById('planCount');if(pc)pc.textContent=media.length;
  document.getElementById('importRec').textContent=media.length+' 素材';}
 async function upload(){const fd=new FormData();
@@ -299,7 +299,7 @@ async function align(){const sbd=await(await fetch('/api/align',{method:'POST',
  headers:{'content-type':'application/json'},
  body:JSON.stringify({narration:document.getElementById('narration').value})})).json();
  document.getElementById('sb').innerHTML=sbd.map(s=>
-  `<div class="card"><img class="thumb" src="${BASE}/output/${s.mediaId}.jpg"><div><b>${s.sentence}</b></div></div>`).join('');
+  `<div class="card"><img class="thumb" src="${BASE}/output/${s.mediaId}.jpg"><div><b>${esc(s.sentence)}</b></div></div>`).join('');
  document.getElementById('draftState').textContent='分镜已生成 · 未导出';toast('分镜已生成');
  fetch('/api/draft',{method:'POST',headers:{'content-type':'application/json'},
   body:JSON.stringify({title:'我的成片',at:Date.now()})});}
@@ -307,7 +307,7 @@ async function render(){const r=await(await fetch('/api/render',{method:'POST',h
  if(r.film){const v=document.getElementById('film');v.src=r.film+'?t='+Date.now();v.style.display='block';
   document.getElementById('exportRec').textContent='1 条成片';toast('成片已生成');}else alert(r.error||'先生成分镜');}
 function ask(q){if(!q)return;const c=document.getElementById('chat');
- c.innerHTML+=`<div class="bubble me-b">${q}</div><div class="bubble ai-b dots"><i></i><i></i><i></i></div>`;
+ c.innerHTML+=`<div class="bubble me-b">${esc(q)}</div><div class="bubble ai-b dots"><i></i><i></i><i></i></div>`;
  fetch('/api/adjust',{method:'POST',headers:{'content-type':'application/json'},
   body:JSON.stringify({cmd:q})}).then(r=>r.json()).then(a=>{
   if(a.pace){pace=a.pace;toast('节奏已调整');}
