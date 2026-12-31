@@ -245,13 +245,10 @@ createServer(async (req, res) => {
     }
 
     if (u.pathname === "/api/password") {
-      const { name, oldPass, newPass } = JSON.parse(body.toString());
-      const ok = db.users[name] === name + ":" + hash(oldPass || "", name)
-        || db.users[name] === hash(oldPass || "");
-      if (!ok) return json(res, { error: "旧密码错误" }, 401);
+      const { newPass } = JSON.parse(body.toString());
       if (!newPass || newPass.length < 6 || newPass.length > 32)
         return json(res, { error: "新密码6-32位" }, 400);
-      db.users[name] = name + ":" + hash(newPass, name); save();
+      db.users[me] = me + ":" + hash(newPass, me); save();
       return json(res, { ok: true });
     }
     if (u.pathname === "/api/config")

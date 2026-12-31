@@ -262,7 +262,7 @@ body{position:fixed;inset:0;overflow:hidden}
   <div class="card" onclick="trashBox('plan')"><div style="flex:1"><b>计划回收站</b></div>
    <span class="mut">&gt;</span></div>
   <div id="trashPlan"></div>
-  <div class="card" onclick="passForm()"><div style="flex:1"><b>修改密码</b></div>
+  <div class="card" onclick="passForm()"><div style="flex:1"><b>重置密码</b></div>
    <span class="mut">&gt;</span></div>
   <div id="passBox"></div>
   <div class="card" onclick="logout()"><div style="flex:1"><b style="color:#d33">退出登录</b></div></div>
@@ -526,17 +526,20 @@ function paintAvatar(){const a=localStorage.getItem('shj-avatar');
 function passForm(){const box=document.getElementById('passBox');
  if(box.innerHTML){box.innerHTML='';return;}
  box.innerHTML=`<div class="tool">
-  <input id="oldPass" type="password" placeholder="旧密码" style="width:100%;background:#fff;border:0;border-radius:14px;padding:13px;margin-bottom:8px">
-  <input id="newPass" type="password" placeholder="新密码（6-32位）" style="width:100%;background:#fff;border:0;border-radius:14px;padding:13px">
-  <button class="btn" onclick="changePass()">确认修改</button></div>`;}
-async function changePass(){const r=await fetch('/api/password',{method:'POST',
- headers:{'content-type':'application/json'},body:JSON.stringify({
-  name:localStorage.getItem('shj-user'),
-  oldPass:document.getElementById('oldPass').value,
-  newPass:document.getElementById('newPass').value})});
+  <input id="newPass" type="password" placeholder="新密码（6-32位）" autocomplete="new-password" style="width:100%;background:#fff;border:0;border-radius:14px;padding:13px;margin-bottom:8px">
+  <input id="newPass2" type="password" placeholder="再次输入新密码" autocomplete="new-password" style="width:100%;background:#fff;border:0;border-radius:14px;padding:13px">
+  <button class="btn" onclick="changePass()">确认重置</button></div>`;
+ document.getElementById('newPass').value='';
+ document.getElementById('newPass2').value='';}
+async function changePass(){const a=document.getElementById('newPass').value;
+ const b=document.getElementById('newPass2').value;
+ if(a.length<6||a.length>32){toast('新密码6-32位');return;}
+ if(a!==b){toast('两次输入不一致');return;}
+ const r=await fetch('/api/password',{method:'POST',
+  headers:{'content-type':'application/json'},body:JSON.stringify({newPass:a})});
  const d=await r.json();
- if(d.ok){document.getElementById('oldPass').value='';document.getElementById('newPass').value='';document.getElementById('passBox').innerHTML='';toast('密码已修改');}
- else toast(d.error||'修改失败');}
+ if(d.ok){document.getElementById('passBox').innerHTML='';toast('密码已重置');}
+ else toast(d.error||'重置失败');}
 paintAvatar();
 
 function toggleNar(){const b=document.getElementById('narBox');
