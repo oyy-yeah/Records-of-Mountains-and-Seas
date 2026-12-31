@@ -15,8 +15,11 @@ const DB = join(ROOT, "data.json");
 let db = existsSync(DB) ? JSON.parse(readFileSync(DB, "utf8"))
   : { users: {}, media: [], storyboard: [], drafts: [], invites: (process.env.SHJ_INVITES || "SHJ-2026,SHANHAI,WELCOME").split(",") };
 let media = db.media, storyboard = db.storyboard;
+let saveTimer=null;
 const save = () => { db.media = media; db.storyboard = storyboard;
-  writeFileSync(DB, JSON.stringify(db)); };
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>writeFile(DB, JSON.stringify(db)).catch(()=>{}),300); };
+process.on('SIGTERM',()=>{try{writeFileSync(DB,JSON.stringify(db))}catch{}process.exit(0)});
 const hash = (s, salt="") => createHash("sha256").update(salt + s).digest("hex");
 const tokens = new Map();
 const newToken = (user) => { const k = createHash("sha256")
@@ -71,7 +74,7 @@ createServer(async (req, res) => {
   const myMedia = () => media.filter(m => (!m.owner || m.owner === me) && !m.deleted);
   try {
     if (u.pathname === "/" || u.pathname === "/map.html") {
-      res.writeHead(200, { "content-type": "text/html" });
+      res.writeHead(200, { "content-type": "text/html", "cache-control": "no-cache" });
       return res.end(await readFile(join(ROOT, "public", u.pathname === "/" ? "index.html" : "map.html")));
     }
     if (u.pathname.startsWith("/output/") || u.pathname.startsWith("/uploads/")) {
@@ -79,7 +82,7 @@ createServer(async (req, res) => {
         return json(res, { error: "未登录" }, 401);
       const dir = u.pathname.startsWith("/output/") ? OUT : UP;
       const file = join(dir, basename(u.pathname));
-      res.writeHead(200, { "content-type": MIME[extname(file)] || "application/octet-stream" });
+      res.writeHead(200, { "content-type": MIME[extname(file)] || "application/octet-stream", "cache-control": "private, max-age=86400" });
       return res.end(await readFile(file));
     }
     if (u.pathname === "/api/media") return json(res, myMedia());
