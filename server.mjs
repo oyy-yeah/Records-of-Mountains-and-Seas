@@ -68,7 +68,7 @@ createServer(async (req, res) => {
     && !tokens.has(req.headers["x-token"] || ""))
     return json(res, { error: "未登录" }, 401);
   const me = tokens.get(req.headers["x-token"] || "") || "";
-  const myMedia = () => media.filter(m => !m.owner || m.owner === me);
+  const myMedia = () => media.filter(m => (!m.owner || m.owner === me) && !m.deleted);
   try {
     if (u.pathname === "/" || u.pathname === "/map.html") {
       res.writeHead(200, { "content-type": "text/html" });
@@ -266,7 +266,18 @@ createServer(async (req, res) => {
         db.plans = [plan, ...db.plans.filter(x => x.id !== plan.id)];
         save();
       }
-      return json(res, db.plans.filter(x => x.owner === me));
+      return json(res, db.plans.filter(x => x.owner === me && !x.deleted));
+    }
+
+    if (u.pathname === "/api/trash") {
+      db.plans ??= [];
+      const { kind, id, action } = JSON.parse(body.toString() || "{}");
+      const list = kind === "plan" ? db.plans : media;
+      const item = list.find(x => x.id === id && (!x.owner || x.owner === me));
+      if (item) { item.deleted = action !== "restore"; save(); }
+      return json(res, {
+        media: media.filter(m => m.deleted && (!m.owner || m.owner === me)),
+        plans: db.plans.filter(x => x.deleted && x.owner === me) });
     }
     json(res, { error: "not found" }, 404);
   } catch (e) { json(res, { error: String(e) }, 500); }

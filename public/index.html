@@ -160,6 +160,14 @@ body{position:fixed;inset:0;overflow:hidden}
  box-shadow:0 12px 32px rgba(20,23,26,.14);padding:16px;z-index:20;width:200px;
  animation:rise .25s cubic-bezier(.22,1,.36,1)}
 .noticeCard b{font-size:15px}.noticeCard p{color:#8a8f98;font-size:13px;margin:8px 0 0}
+
+.delBtn{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;
+ border:0;background:rgba(255,255,255,.9);color:#d33;cursor:pointer;font-size:12px}
+.g{position:relative}.card{position:relative}
+.privRow{display:flex;align-items:center;gap:10px;background:#f7f7f7;border-radius:16px;
+ padding:14px 16px;margin-top:8px}
+.privRow b{flex:1;font-size:14px}
+.privRow select{border:0;background:#fff;border-radius:10px;padding:8px 10px;font-size:13px}
 </style></head><body>
 <div class="phone">
 <div id="login" style="position:fixed;inset:0;background:#fff;z-index:50;display:none;
@@ -222,18 +230,23 @@ body{position:fixed;inset:0;overflow:hidden}
  <div class="me">
   <div class="avatar" id="meAvatar" onclick="document.getElementById('avatarFile').click()">欧</div>
   <input type="file" id="avatarFile" accept="image/*" hidden onchange="setAvatar(this)">
-  <h3 id="meName">欧阳</h3><p class="mut">山海记 · 记录者</p>
+  <h3 id="meName">欧阳</h3>
  </div>
  <div class="list">
-  <div class="card"><div style="flex:1"><b>导入 / 导出</b>
-   <div class="mut"><span id="importRec">0 素材</span> · <span id="exportRec">0 条成片</span></div></div>
+  <div class="card"><div style="flex:1"><b>导入 / 导出</b></div>
    <button class="chip" onclick="go('media')">导入</button></div>
-  <div class="card" onclick="keyForm()"><div style="flex:1"><b>我的密钥</b>
-   <div class="mut" id="keyState">待配置 · 限额 ¥50/月</div></div><span class="mut">&gt;</span></div>
-  <div id="keyBox"></div>
-  <div class="card" onclick="shareCycle()"><div style="flex:1"><b>隐私与分享</b>
-   <div class="mut"><span id="shareState">仅本人</span> · 本地处理开 · 生成内容标注开</div></div>
+  <div class="card" onclick="keyForm()"><div style="flex:1"><b>我的密钥</b></div>
    <span class="mut">&gt;</span></div>
+  <div id="keyBox"></div>
+  <div class="card" onclick="privacyMenu()"><div style="flex:1"><b>隐私与分享</b></div>
+   <span class="mut">&gt;</span></div>
+  <div id="privacyBox"></div>
+  <div class="card" onclick="trashBox('media')"><div style="flex:1"><b>素材回收站</b></div>
+   <span class="mut">&gt;</span></div>
+  <div id="trashMedia"></div>
+  <div class="card" onclick="trashBox('plan')"><div style="flex:1"><b>计划回收站</b></div>
+   <span class="mut">&gt;</span></div>
+  <div id="trashPlan"></div>
   <div class="card" onclick="passForm()"><div style="flex:1"><b>修改密码</b></div>
    <span class="mut">&gt;</span></div>
   <div id="passBox"></div>
@@ -309,9 +322,8 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;
  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
 async function refresh(){try{media=await(await fetch('/api/media')).json();if(!Array.isArray(media))media=[];}catch(e){media=[];}
  document.getElementById('grid').innerHTML=media.length?media.map(m=>
-  `<div class="g ${selId===m.id?'sel':''}" onclick="sel('${m.id}')"><img src="${BASE}/output/${m.id}.jpg?t=${localStorage.getItem('shj-token')}"><span>${esc(m.tags.join(' · '))}</span></div>`).join(''):'<div class="emptybox">还没有素材<br><button class="pillbtn" onclick="document.getElementById(\'files\').click()">添加一份素材</button></div>';
+  `<div class="g ${selId===m.id?'sel':''}" onclick="sel('${m.id}')"><img src="${BASE}/output/${m.id}.jpg?t=${localStorage.getItem('shj-token')}"><span>${esc(m.tags.join(' · '))}</span><button class="delBtn" onclick="event.stopPropagation();trash('media','${m.id}')">✕</button></div>`).join(''):'<div class="emptybox">还没有素材<br><button class="pillbtn" onclick="document.getElementById(\'files\').click()">添加一份素材</button></div>';
  const pc=document.getElementById('planCount');if(pc)pc.textContent=media.length;
- document.getElementById('importRec').textContent=media.length+' 素材';}
 async function upload(){const fd=new FormData();
  for(const f of document.getElementById('files').files)fd.append('files',f);
  await fetch('/api/upload',{method:'POST',body:fd});refresh();toast('素材已导入');}
@@ -538,7 +550,8 @@ async function loadPlans(){try{const plans=await(await fetch('/api/plans')).json
  const el=document.getElementById('planList');if(!el)return;
  el.innerHTML=plans.map(x=>`<div class="card" style="text-align:left;margin-top:10px">
   <div style="flex:1"><b>${esc(x.title)}</b>
-  <div class="mut">${esc((x.route||'').slice(0,40))}</div></div></div>`).join('');
+  <div class="mut">${esc((x.route||'').slice(0,40))}</div></div>
+  <button class="delBtn" onclick="trash('plan','${x.id}')">✕</button></div>`).join('');
 }catch(e){}}
 loadPlans();
 
@@ -560,5 +573,30 @@ function toggleNotice(bell){const old=bell.querySelector('.noticeCard');
 document.addEventListener('click',e=>{
  if(!e.target.closest('.newWrap'))document.querySelectorAll('.newMenu.on').forEach(m=>m.classList.remove('on'));
  if(!e.target.closest('.bell'))document.querySelectorAll('.noticeCard').forEach(m=>m.remove());});
+
+function privacyMenu(){const b=document.getElementById('privacyBox');
+ if(b.innerHTML){b.innerHTML='';return;}
+ const share=localStorage.getItem('shj-share')||'仅本人';
+ const local=localStorage.getItem('shj-local')||'开';
+ const gen=localStorage.getItem('shj-gen')||'开';
+ const opt=(v,arr)=>arr.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
+ b.innerHTML=`
+  <div class="privRow"><b>分享范围</b><select onchange="localStorage.setItem('shj-share',this.value);toast('已保存')">${opt(share,['仅本人','同行者可见','公开'])}</select></div>
+  <div class="privRow"><b>本地处理</b><select onchange="localStorage.setItem('shj-local',this.value);toast('已保存')">${opt(local,['开','关'])}</select></div>
+  <div class="privRow"><b>生成内容标注</b><select onchange="localStorage.setItem('shj-gen',this.value);toast('已保存')">${opt(gen,['开','关'])}</select></div>`;}
+async function trash(kind,id){await fetch('/api/trash',{method:'POST',
+ headers:{'content-type':'application/json'},body:JSON.stringify({kind,id,action:'delete'})});
+ toast('已移入回收站');refresh();loadPlans();}
+async function restore(kind,id){await fetch('/api/trash',{method:'POST',
+ headers:{'content-type':'application/json'},body:JSON.stringify({kind,id,action:'restore'})});
+ toast('已恢复');refresh();loadPlans();trashBox(kind,true);}
+async function trashBox(kind,force){const el=document.getElementById(kind==='media'?'trashMedia':'trashPlan');
+ if(el.innerHTML&&!force){el.innerHTML='';return;}
+ const d=await(await fetch('/api/trash',{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify({kind})})).json();
+ const items=kind==='media'?d.media:d.plans;
+ el.innerHTML=items.length?items.map(x=>`<div class="privRow"><b>${esc(x.title||x.name||'素材')}</b>
+  <button class="chip" onclick="restore('${kind}','${x.id}')">恢复</button></div>`).join('')
+  :'<div class="privRow"><b>回收站为空</b></div>';}
 refresh();
 </script></body></html>
