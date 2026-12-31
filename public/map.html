@@ -389,7 +389,7 @@ fetch((location.pathname.startsWith('/shanhaiji')?'/shanhaiji':'')+'/api/config'
    stage.appendChild(div);
    const qs=new URLSearchParams(location.search);
    const center=qs.get('lng')?[+qs.get('lng'),+qs.get('lat')]:[114.35,22.42];
-   const map=new AMap.Map(div,{zoom:13,center,resizeEnable:true});
+   const map=new AMap.Map(div,{zoom:13,center,resizeEnable:true,viewMode:'2D'});
    setTimeout(()=>{map.resize();map.setCenter(center);map.setZoom(13);},300);
    setTimeout(()=>{map.resize();},1200);
    if(qs.get('lng'))new AMap.Marker({map,position:center,
