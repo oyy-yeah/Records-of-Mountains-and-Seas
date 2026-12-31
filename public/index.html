@@ -259,7 +259,7 @@ body.mapMode .headName{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.5)}
  <div class="newMenu"><button onclick="go('plan')">旅程</button>
  <button onclick="go('create')">创作</button></div></div></header>
  <h2 style="font-size:22px">创作</h2>
- <div class="big mint" onclick="tool('poster')"><div class="img" style="background:linear-gradient(120deg,#a8d2e6,#8cbf8c)"></div>
+ <div class="big mint" onclick="tool('sticker')"><div class="img" style="background:linear-gradient(120deg,#a8d2e6,#8cbf8c)"></div>
   <h3>贴纸</h3></div>
  <div class="big mint" onclick="tool('map')"><div class="img" style="background:linear-gradient(120deg,#7db3e8,#4a7fc1)"></div>
   <h3>3D 轨迹图</h3></div>
@@ -284,9 +284,6 @@ body.mapMode .headName{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.5)}
  <div class="list">
   <div class="card"><div style="flex:1"><b>导入 / 导出</b></div>
    <button class="chip" onclick="go('media')">导入</button></div>
-  <div class="card" onclick="keyForm()"><div style="flex:1"><b>我的密钥</b></div>
-   <span class="mut">&gt;</span></div>
-  <div id="keyBox"></div>
   <div class="card" onclick="privacyMenu()"><div style="flex:1"><b>隐私与分享</b></div>
    <span class="mut">&gt;</span></div>
   <div id="privacyBox"></div>
@@ -401,17 +398,32 @@ function ask(q){if(!q)return;const c=document.getElementById('chat');
 let curTool='';
 function tool(name){const box=document.getElementById('toolbox');
  if(curTool===name){box.innerHTML='';curTool='';return;} curTool=name;
- if(name==='poster'){box.innerHTML=`<div class="tool"><canvas id="poster" width="780" height="1040"></canvas>
-  <div class="presets">${[...new Set(media.flatMap(m=>m.tags))].slice(0,4)
-   .map(t=>`<button onclick="drawPoster('${t}')">${t}</button>`).join('')}</div>
-  <button class="btn" onclick="savePoster()">保存打卡图</button></div>`;
-  drawPoster((m.tags||[])[0]||'我的旅程');}
+ if(name==='sticker'){box.innerHTML=`<div class="tool"><canvas id="poster" width="780" height="1040"></canvas>
+  <div class="presets">${['山海记','到达','海湾','营地','日出','徒步中'].map(t=>`<button onclick="drawPoster('${t}')">${t}</button>`).join('')}</div>
+  <button class="btn" onclick="savePoster()">保存贴纸图</button></div>`;
+  drawPoster('山海记');}
  if(name==='edit'){const m=curMedia();
   box.innerHTML=`<div class="tool">${m?`<img class="preview" id="editImg" src="/uploads/${m.name}">`:'<p class="mut">先在素材页导入照片</p>'}
   <div class="presets">${['原图','清透','胶片','暖阳','黑白'].map((n,i)=>
    `<button onclick="preset(${i},this)" class="${i?'':'on'}">${n}</button>`).join('')}</div></div>`;}
- if(name==='map'){box.innerHTML=`<div class="tool" style="padding:0;overflow:hidden"><iframe src="${BASE}/map.html" style="width:100%;height:640px;border:0;display:block"></iframe></div>`;}
+ if(name==='map'){box.innerHTML=`<div class="tool"><label class="chip" style="display:inline-block;cursor:pointer">导入 GPX 轨迹<input type="file" accept=".gpx" hidden onchange="importGpx(this)"></label>
+  <div id="gpxStat" class="mut" style="margin:10px 0"></div>
+  <iframe id="gpxFrame" src="${BASE}/map.html" style="width:100%;height:560px;border:0;border-radius:20px;display:block"></iframe></div>`;}
  box.scrollIntoView({behavior:'smooth',block:'nearest'});}
+async function importGpx(input){const f=input.files[0];if(!f)return;
+ const txt=await f.text();
+ const pts=[...txt.matchAll(/<trkpt[^>]*lat="([\d.-]+)"[^>]*lon="([\d.-]+)"/g)].map(m=>[+m[2],+m[1]]);
+ const eles=[...txt.matchAll(/<ele>([\d.-]+)<\/ele>/g)].map(m=>+m[1]);
+ if(!pts.length){toast('GPX 无轨迹点');return;}
+ let dist=0;for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,d]=pts[i];
+  dist+=Math.hypot((c-a)*96,(d-b)*111);}
+ let gain=0;for(let i=1;i<eles.length;i++)if(eles[i]>eles[i-1])gain+=eles[i]-eles[i-1];
+ localStorage.setItem('shj-gpx',JSON.stringify({pts,dist:dist.toFixed(2),
+  maxEle:eles.length?Math.max(...eles):0,gain:Math.round(gain)}));
+ document.getElementById('gpxStat').textContent=
+  `里程 ${dist.toFixed(2)} km · 最高海拔 ${eles.length?Math.max(...eles):'—'} m · 累计爬升 ${Math.round(gain)} m`;
+ document.getElementById('gpxFrame').src=BASE+'/map.html?gpx=1';
+ toast('轨迹已导入');}
 function drawPoster(place){const c=document.getElementById('poster');if(!c)return;
  const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,1040);
  g.addColorStop(0,'#7db3e8');g.addColorStop(.55,'#a8d2e6');g.addColorStop(1,'#5d8f5a');
@@ -424,7 +436,7 @@ function drawPoster(place){const c=document.getElementById('poster');if(!c)retur
  if(m){const img=new Image();img.onload=()=>{x.drawImage(img,0,0,780,1040);finish();};
   img.src=(m.type==='video'?BASE+'/output/'+m.id+'.jpg':BASE+'/uploads/'+m.name)+'?t='+localStorage.getItem('shj-token');}else{x.fillStyle=g;x.fillRect(0,0,780,1040);finish();}}
 function savePoster(){const a=document.createElement('a');
- a.download='山海记打卡图.png';a.href=document.getElementById('poster').toDataURL();a.click();toast('打卡图已保存');}
+ a.download='山海记贴纸.png';a.href=document.getElementById('poster').toDataURL();a.click();toast('贴纸图已保存');}
 const FILTERS=['none','saturate(1.25) contrast(1.08) brightness(1.05)',
  'sepia(.35) contrast(1.05) saturate(.9)','sepia(.25) saturate(1.3) brightness(1.06)','grayscale(1) contrast(1.1)'];
 function preset(i,btn){const img=document.getElementById('editImg');if(img)img.style.filter=FILTERS[i];
@@ -612,7 +624,8 @@ async function loadPlans(){try{const plans=await(await fetch('/api/plans')).json
 loadPlans();
 
 document.addEventListener('touchmove',e=>{
- const sc=e.target.closest('.phone,.chat,textarea');
+ const sc=e.target.closest('.phone,.chat,textarea,.routes');
+ if(sc&&sc.classList.contains('routes'))return;
  if(!sc){e.preventDefault();return;}
  const el=sc.classList.contains('phone')?sc:sc;
  if(el.scrollHeight<=el.clientHeight)e.preventDefault();
@@ -672,16 +685,16 @@ function tripView(mode){const map=document.getElementById('tripMap');
    ()=>{},{timeout:6000});}
   
  }else{document.body.classList.remove('mapMode');map.style.display='none';box.style.display='block';tab.style.display='block';}}
-function routeDetail(el){const title=el.querySelector('b').textContent;
+function routeDetail(el){const gpx=JSON.parse(localStorage.getItem('shj-gpx')||'null');const title=el.querySelector('b').textContent;
  const sub=el.querySelector('.mut').textContent;
  document.getElementById('routeBox').innerHTML=`
   <div class="route" style="margin-top:6px"><div class="img" style="height:200px;${el.querySelector('.img').getAttribute('style')}"></div>
   <div class="t"><b style="font-size:22px">${esc(title)}</b><div class="mut">${esc(sub)}</div></div></div>
   <div class="statGrid">
-   <div><b>—</b><div class="mut">总耗时</div></div>
-   <div><b>—</b><div class="mut">总里程</div></div>
-   <div><b>—</b><div class="mut">最高海拔</div></div>
-   <div><b>—</b><div class="mut">累计爬升</div></div>
+   <div><b>${gpx?gpx.dist+' km':'—'}</b><div class="mut">总里程</div></div>
+   <div><b>${gpx?gpx.pts.length+' 点':'—'}</b><div class="mut">轨迹点</div></div>
+   <div><b>${gpx&&gpx.maxEle?gpx.maxEle+' m':'—'}</b><div class="mut">最高海拔</div></div>
+   <div><b>${gpx?gpx.gain+' m':'—'}</b><div class="mut">累计爬升</div></div>
   </div>
   <div class="card" style="margin-top:14px" onclick="tripView('map');go('trip')">
    <div style="flex:1"><b>点击查看轨迹地图</b>
