@@ -381,7 +381,7 @@ fetch((location.pathname.startsWith('/shanhaiji')?'/shanhaiji':'')+'/api/config'
   if(!cfg.amapKey)return;
   if(cfg.amapSecret)window._AMapSecurityConfig={securityJsCode:cfg.amapSecret};
   const sc=document.createElement('script');
-  sc.src='https://webapi.amap.com/maps?v=2.0&key='+cfg.amapKey+'&plugin=AMap.TileLayer.Satellite,AMap.TileLayer.RoadNet';
+  sc.src='https://webapi.amap.com/maps?v=2.0&key='+cfg.amapKey;
   sc.onload=()=>{
    const stage=document.querySelector('.stage');
    const div=document.createElement('div');
@@ -389,15 +389,18 @@ fetch((location.pathname.startsWith('/shanhaiji')?'/shanhaiji':'')+'/api/config'
    stage.appendChild(div);
    const qs=new URLSearchParams(location.search);
    const center=qs.get('lng')?[+qs.get('lng'),+qs.get('lat')]:[114.35,22.42];
-   const map=new AMap.Map(div,{zoom:13,center,
-    layers:[new AMap.TileLayer.Satellite(),new AMap.TileLayer.RoadNet()]});
+   const map=new AMap.Map(div,{zoom:13,center});
+   map.add(new AMap.TileLayer.Satellite());
+   map.add(new AMap.TileLayer.RoadNet());
    if(qs.get('lng'))new AMap.Marker({map,position:center,
     content:'<div style="width:18px;height:18px;border-radius:50%;background:#2f7cf6;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)"></div>',
     offset:new AMap.Pixel(-9,-9)});
-   const path=[[114.27,22.55],[114.30,22.45],[114.36,22.42],[114.38,22.40],[114.39,22.39]];
-   new AMap.Polyline({map,path,strokeColor:'#0d8a6a',strokeWeight:5,strokeStyle:'dashed'});
-   path.forEach((p,i)=>new AMap.Marker({map,position:p,
-    label:{content:String(i+1),direction:'top'}}));
+   if(!qs.get('full')){
+    const path=[[114.27,22.55],[114.30,22.45],[114.36,22.42],[114.38,22.40],[114.39,22.39]];
+    new AMap.Polyline({map,path,strokeColor:'#0d8a6a',strokeWeight:5,strokeStyle:'dashed'});
+    path.forEach((p,i)=>new AMap.Marker({map,position:p,
+     label:{content:String(i+1),direction:'top'}}));
+   }
   };
   document.head.appendChild(sc);
  }).catch(()=>{});
