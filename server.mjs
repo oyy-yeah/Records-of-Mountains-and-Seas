@@ -8,6 +8,10 @@ import { randomUUID } from "node:crypto";
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const UP = join(ROOT, "uploads"), OUT = join(ROOT, "output");
 await mkdir(UP, { recursive: true }); await mkdir(OUT, { recursive: true });
+try{const {readdir,stat,unlink}=await import("node:fs/promises");
+ for(const f of await readdir(OUT)){if(!f.startsWith("film-"))continue;
+  const st=await stat(join(OUT,f));
+  if(Date.now()-st.mtimeMs>7*864e5)await unlink(join(OUT,f));}}catch{}
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -32,7 +36,7 @@ const aiGate = (res) => {
   if (db.aiUsage >= AI.limit) { json(res, { error: "ai额度快空啦 联系管理员充钱" }, 402); return false; }
   return true; };
 const aiCharge = (cost) => { db.aiUsage = +(db.aiUsage + cost).toFixed(4); save(); };
-const MIME = { ".html": "text/html", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".png": "image/png" };
+const MIME = { ".html": "text/html", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".png": "image/png", ".webp": "image/webp" };
 const run = (args) => new Promise((res) => execFile("ffmpeg", args, () => res()));
 const json = (res, o, s = 200) => { res.writeHead(s, { "content-type": "application/json" }); res.end(JSON.stringify(o)); };
 
