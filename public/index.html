@@ -598,9 +598,12 @@ async function savePlan(){const plan={title:document.getElementById('planTitle')
  food:document.getElementById('planFood').value};
  await fetch('/api/plans',{method:'POST',headers:{'content-type':'application/json'},
   body:JSON.stringify(plan)});
- toast('计划已保存');go('trip');loadTrip();}
+ toast('计划已保存');go('trip');loadTrip().then(loadPlans);}
 async function loadPlans(){try{const plans=await(await fetch('/api/plans')).json();
  const el=document.getElementById('planList');if(!el)return;
+ const eb=el.closest('.emptybox');
+ if(plans.length&&eb){eb.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent='';});
+  const btn=eb.querySelector('.pillbtn');if(btn)btn.style.display='none';}
  el.innerHTML=plans.map(x=>`<div class="card" style="text-align:left;margin-top:10px">
   <div style="flex:1"><b>${esc(x.title)}</b>
   <div class="mut">${esc((x.route||'').slice(0,40))}</div></div>
