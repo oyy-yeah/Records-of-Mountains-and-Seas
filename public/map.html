@@ -390,8 +390,6 @@ fetch((location.pathname.startsWith('/shanhaiji')?'/shanhaiji':'')+'/api/config'
    const qs=new URLSearchParams(location.search);
    const center=qs.get('lng')?[+qs.get('lng'),+qs.get('lat')]:[114.35,22.42];
    const map=new AMap.Map(div,{zoom:13,center});
-   map.add(new AMap.TileLayer.Satellite());
-   map.add(new AMap.TileLayer.RoadNet());
    if(qs.get('lng'))new AMap.Marker({map,position:center,
     content:'<div style="width:18px;height:18px;border-radius:50%;background:#2f7cf6;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)"></div>',
     offset:new AMap.Pixel(-9,-9)});
