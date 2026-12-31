@@ -204,6 +204,8 @@ header{position:relative;z-index:30}
 #locState{position:absolute;left:16px;bottom:104px;z-index:5;background:rgba(245,245,245,.92);
  color:#3c4148;font-size:12px;padding:8px 12px;border-radius:999px}
 nav{z-index:10}
+
+body.mapMode .headName{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 </style></head><body>
 <div class="phone">
 <div id="login" style="position:fixed;inset:0;background:#fff;z-index:50;display:none;
@@ -659,7 +661,7 @@ async function trashBox(kind,force){const el=document.getElementById(kind==='med
 function tripView(mode){const map=document.getElementById('tripMap');
  const box=document.getElementById('tripBox');
  const tab=document.getElementById('mapTab');
- if(mode==='map'){box.style.display='none';map.style.display='block';tab.style.display='none';
+ if(mode==='map'){document.body.classList.add('mapMode');box.style.display='none';map.style.display='block';tab.style.display='none';
   const frame=document.getElementById('mapFrame');
   if(!frame.src)frame.src=BASE+'/map.html?full=1';
   const st=document.getElementById('locState');
@@ -667,7 +669,7 @@ function tripView(mode){const map=document.getElementById('tripMap');
    pos=>{st.textContent='当前位置 '+pos.coords.latitude.toFixed(4)+', '+pos.coords.longitude.toFixed(4);frame.src=BASE+'/map.html?full=1&lng='+pos.coords.longitude+'&lat='+pos.coords.latitude;},
    ()=>{st.textContent='位置未授权，显示默认地图';},{timeout:6000});}
   else st.textContent='设备不支持定位，显示默认地图';
- }else{map.style.display='none';box.style.display='block';tab.style.display='block';}}
+ }else{document.body.classList.remove('mapMode');map.style.display='none';box.style.display='block';tab.style.display='block';}}
 function routeDetail(el){const title=el.querySelector('b').textContent;
  const sub=el.querySelector('.mut').textContent;
  document.getElementById('routeBox').innerHTML=`

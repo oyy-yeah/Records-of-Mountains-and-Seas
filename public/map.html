@@ -80,6 +80,7 @@
    padding:0;box-shadow:none}
   body.full header,body.full .controls{display:none}
   body.full .stage{border-radius:0}
+  body.full canvas,body.full .place,body.full .legend{display:none}
 </style>
 </head>
 <body><script>if(new URLSearchParams(location.search).get("full"))document.body.classList.add("full")</script>
@@ -388,8 +389,11 @@ fetch((location.pathname.startsWith('/shanhaiji')?'/shanhaiji':'')+'/api/config'
    stage.appendChild(div);
    const qs=new URLSearchParams(location.search);
    const center=qs.get('lng')?[+qs.get('lng'),+qs.get('lat')]:[114.35,22.42];
-   const map=new AMap.Map(div,{zoom:11,center,
+   const map=new AMap.Map(div,{zoom:13,center,
     layers:[new AMap.TileLayer.Satellite(),new AMap.TileLayer.RoadNet()]});
+   if(qs.get('lng'))new AMap.Marker({map,position:center,
+    content:'<div style="width:18px;height:18px;border-radius:50%;background:#2f7cf6;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)"></div>',
+    offset:new AMap.Pixel(-9,-9)});
    const path=[[114.27,22.55],[114.30,22.45],[114.36,22.42],[114.38,22.40],[114.39,22.39]];
    new AMap.Polyline({map,path,strokeColor:'#0d8a6a',strokeWeight:5,strokeStyle:'dashed'});
    path.forEach((p,i)=>new AMap.Marker({map,position:p,
