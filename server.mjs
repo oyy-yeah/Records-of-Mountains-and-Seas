@@ -245,7 +245,10 @@ createServer(async (req, res) => {
     }
 
     if (u.pathname === "/api/password") {
-      const { newPass } = JSON.parse(body.toString());
+      const { oldPass, newPass } = JSON.parse(body.toString());
+      const ok = db.users[me] === me + ":" + hash(oldPass || "", me)
+        || db.users[me] === hash(oldPass || "");
+      if (!ok) return json(res, { error: "旧密码错误" }, 401);
       if (!newPass || newPass.length < 6 || newPass.length > 32)
         return json(res, { error: "新密码6-32位" }, 400);
       db.users[me] = me + ":" + hash(newPass, me); save();

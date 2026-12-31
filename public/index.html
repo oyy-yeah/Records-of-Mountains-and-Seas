@@ -526,9 +526,11 @@ function paintAvatar(){const a=localStorage.getItem('shj-avatar');
 function passForm(){const box=document.getElementById('passBox');
  if(box.innerHTML){box.innerHTML='';return;}
  box.innerHTML=`<div class="tool">
+  <input id="oldPass" type="password" placeholder="旧密码" autocomplete="off" style="width:100%;background:#fff;border:0;border-radius:14px;padding:13px;margin-bottom:8px">
   <input id="newPass" type="password" placeholder="新密码（6-32位）" autocomplete="new-password" style="width:100%;background:#fff;border:0;border-radius:14px;padding:13px;margin-bottom:8px">
   <input id="newPass2" type="password" placeholder="再次输入新密码" autocomplete="new-password" style="width:100%;background:#fff;border:0;border-radius:14px;padding:13px">
   <button class="btn" onclick="changePass()">确认重置</button></div>`;
+ document.getElementById('oldPass').value='';
  document.getElementById('newPass').value='';
  document.getElementById('newPass2').value='';}
 async function changePass(){const a=document.getElementById('newPass').value;
@@ -536,7 +538,7 @@ async function changePass(){const a=document.getElementById('newPass').value;
  if(a.length<6||a.length>32){toast('新密码6-32位');return;}
  if(a!==b){toast('两次输入不一致');return;}
  const r=await fetch('/api/password',{method:'POST',
-  headers:{'content-type':'application/json'},body:JSON.stringify({newPass:a})});
+  headers:{'content-type':'application/json'},body:JSON.stringify({oldPass:document.getElementById('oldPass').value,newPass:a})});
  const d=await r.json();
  if(d.ok){document.getElementById('passBox').innerHTML='';toast('密码已重置');}
  else toast(d.error||'重置失败');}
