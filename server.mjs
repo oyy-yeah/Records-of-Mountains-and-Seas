@@ -75,6 +75,8 @@ createServer(async (req, res) => {
       return res.end(await readFile(join(ROOT, "public", u.pathname === "/" ? "index.html" : "map.html")));
     }
     if (u.pathname.startsWith("/output/") || u.pathname.startsWith("/uploads/")) {
+      if (!tokens.has(req.headers["x-token"] || u.searchParams.get("t") || ""))
+        return json(res, { error: "未登录" }, 401);
       const dir = u.pathname.startsWith("/output/") ? OUT : UP;
       const file = join(dir, basename(u.pathname));
       res.writeHead(200, { "content-type": MIME[extname(file)] || "application/octet-stream" });
@@ -126,8 +128,8 @@ createServer(async (req, res) => {
       }
       const list = join(OUT, "list.txt");
       await writeFile(list, parts.map(p => `file '${p.replace(/\\/g, "/")}'`).join("\n"));
-      await run(["-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", join(OUT, "film.mp4")]);
-      return json(res, { film: "/output/film.mp4" });
+      await run(["-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", join(OUT, "film-" + me + ".mp4")]);
+      return json(res, { film: "/output/film-" + me + ".mp4" });
     }
 
     if (u.pathname === "/api/chat") {

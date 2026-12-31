@@ -289,7 +289,7 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;
  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
 async function refresh(){try{media=await(await fetch('/api/media')).json();if(!Array.isArray(media))media=[];}catch(e){media=[];}
  document.getElementById('grid').innerHTML=media.length?media.map(m=>
-  `<div class="g ${selId===m.id?'sel':''}" onclick="sel('${m.id}')"><img src="${BASE}/output/${m.id}.jpg"><span>${esc(m.tags.join(' · '))}</span></div>`).join(''):'<div class="emptybox">还没有素材<br><button class="pillbtn" onclick="document.getElementById(\'file\').click()">添加一份素材</button></div>';
+  `<div class="g ${selId===m.id?'sel':''}" onclick="sel('${m.id}')"><img src="${BASE}/output/${m.id}.jpg?t=${localStorage.getItem('shj-token')}"><span>${esc(m.tags.join(' · '))}</span></div>`).join(''):'<div class="emptybox">还没有素材<br><button class="pillbtn" onclick="document.getElementById(\'file\').click()">添加一份素材</button></div>';
  const pc=document.getElementById('planCount');if(pc)pc.textContent=media.length;
  document.getElementById('importRec').textContent=media.length+' 素材';}
 async function upload(){const fd=new FormData();
@@ -299,7 +299,7 @@ async function align(){const sbd=await(await fetch('/api/align',{method:'POST',
  headers:{'content-type':'application/json'},
  body:JSON.stringify({narration:document.getElementById('narration').value})})).json();
  document.getElementById('sb').innerHTML=sbd.map(s=>
-  `<div class="card"><img class="thumb" src="${BASE}/output/${s.mediaId}.jpg"><div><b>${esc(s.sentence)}</b></div></div>`).join('');
+  `<div class="card"><img class="thumb" src="${BASE}/output/${s.mediaId}.jpg?t=${localStorage.getItem('shj-token')}"><div><b>${esc(s.sentence)}</b></div></div>`).join('');
  document.getElementById('draftState').textContent='分镜已生成 · 未导出';toast('分镜已生成');
  fetch('/api/draft',{method:'POST',headers:{'content-type':'application/json'},
   body:JSON.stringify({title:'我的成片',at:Date.now()})});}
@@ -341,7 +341,7 @@ function drawPoster(place){const c=document.getElementById('poster');if(!c)retur
   x.fillStyle='#737d85';x.font='28px sans-serif';
   x.fillText(new Date().toLocaleDateString('zh-CN')+' · 山海记',72,945);};
  if(m){const img=new Image();img.onload=()=>{x.drawImage(img,0,0,780,1040);finish();};
-  img.src=m.type==='video'?'/output/'+m.id+'.jpg':BASE+'/uploads/'+m.name;}else{x.fillStyle=g;x.fillRect(0,0,780,1040);finish();}}
+  img.src=(m.type==='video'?BASE+'/output/'+m.id+'.jpg':BASE+'/uploads/'+m.name)+'?t='+localStorage.getItem('shj-token');}else{x.fillStyle=g;x.fillRect(0,0,780,1040);finish();}}
 function savePoster(){const a=document.createElement('a');
  a.download='山海记打卡图.png';a.href=document.getElementById('poster').toDataURL();a.click();toast('打卡图已保存');}
 const FILTERS=['none','saturate(1.25) contrast(1.08) brightness(1.05)',
