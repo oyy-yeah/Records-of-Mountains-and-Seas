@@ -228,7 +228,6 @@ body.mapMode .headName{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.5)}
  <div id="tripMap" style="display:none">
   <iframe id="mapFrame"></iframe>
   <button id="listTab" onclick="tripView('plan')">查看列表</button>
-  <div id="locState"></div>
  </div>
  <button id="mapTab" onclick="tripView('map')">查看地图</button>
 </section>
@@ -664,11 +663,10 @@ function tripView(mode){const map=document.getElementById('tripMap');
  if(mode==='map'){document.body.classList.add('mapMode');box.style.display='none';map.style.display='block';tab.style.display='none';
   const frame=document.getElementById('mapFrame');
   if(!frame.src)frame.src=BASE+'/map.html?full=1';
-  const st=document.getElementById('locState');
-  if(navigator.geolocation){navigator.geolocation.getCurrentPosition(
-   pos=>{st.textContent='当前位置 '+pos.coords.latitude.toFixed(4)+', '+pos.coords.longitude.toFixed(4);frame.src=BASE+'/map.html?full=1&lng='+pos.coords.longitude+'&lat='+pos.coords.latitude;},
-   ()=>{st.textContent='位置未授权，显示默认地图';},{timeout:6000});}
-  else st.textContent='设备不支持定位，显示默认地图';
+    if(navigator.geolocation){navigator.geolocation.getCurrentPosition(
+   pos=>{frame.src=BASE+'/map.html?full=1&lng='+pos.coords.longitude+'&lat='+pos.coords.latitude;},
+   ()=>{},{timeout:6000});}
+  
  }else{document.body.classList.remove('mapMode');map.style.display='none';box.style.display='block';tab.style.display='block';}}
 function routeDetail(el){const title=el.querySelector('b').textContent;
  const sub=el.querySelector('.mut').textContent;
